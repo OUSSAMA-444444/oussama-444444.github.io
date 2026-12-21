@@ -1538,3 +1538,14 @@ html:has(nav.open) .agents {
 @media (prefers-reduced-motion: reduce) {
   .gaze {display: none;}
 }
+.portrait-motion {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.portrait-layer {
+  position: relative;
+  transform-origin: 50% 63%;
+}

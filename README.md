@@ -2,7 +2,7 @@
 
 [Portfolio](https://oussama-444444.github.io/) · [Guided tour](https://oussama-444444.github.io/?film)
 
-A personal portfolio built with Vite, GSAP, ScrollTrigger and Lenis. Animated cursors assemble the page as you scroll. Press **F** to toggle the guided tour, or select **Building** to reveal everything immediately. The site respects reduced-motion preferences.
+A personal portfolio built with Vite, GSAP, ScrollTrigger and Lenis. Animated cursors assemble the page as you scroll. Press **F** to toggle the guided tour, or select **Building** to reveal everything immediately. The portrait follows a mouse or pen with coordinated gaze, head and shoulder movement. When reduced motion is enabled, the original portrait stays still.
 
 ## Development
 
