@@ -1,3 +1,4 @@
+import { syncGitHubStats } from './github-stats.js'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
@@ -303,11 +304,9 @@ export function startBuild({ lenis, reduced, sweep, stopSweep, sweeping }) {
           a.y = caret.y + caret.height / 2
         }
       } else if (count) {
-        el.textContent =
-          String(Math.round(parseInt(text) * (1 - (1 - p) ** 3))).padStart(
-            text.replace('+', '').length,
-            '0',
-          ) + (text.endsWith('+') ? '+' : '')
+        // A GitHub response can arrive in the middle of the count-up.
+        const goal = original.get(el)
+        el.textContent = String(Math.round(Number(goal) * (1 - (1 - p) ** 3))).padStart(goal.length, '0')
       } else if (sign) {
         const wipe = Math.min(1, p * 1.7)
         el.style.clipPath = 'inset(0 0 ' + (1 - wipe) * 100 + '% 0)'
@@ -500,6 +499,11 @@ export function startBuild({ lenis, reduced, sweep, stopSweep, sweeping }) {
   })
   window.addEventListener('resize', measureHero)
   gsap.ticker.add(tick)
+  syncGitHubStats((name, value) => {
+    const el = document.querySelector(`[data-github="${name}"]`)
+    original.set(el, value)
+    el.textContent = value
+  })
   setFilm(new URLSearchParams(location.search).has('film'))
   reset(reduced.matches)
   document.documentElement.classList.remove('starting')
