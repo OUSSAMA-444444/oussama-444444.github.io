@@ -1,3 +1,4 @@
+import { followPointer } from './gaze.js'
 import {
   createIcons,
   Download,
@@ -182,6 +183,7 @@ $('.timeline').innerHTML = experience
 icons()
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+followPointer($('.portrait img'), reduced)
 const lenis = new Lenis({ duration: 1.05, smoothWheel: !reduced.matches })
 lenis.on('scroll', ScrollTrigger.update)
 gsap.ticker.add((t) => lenis.raf(t * 1000))
