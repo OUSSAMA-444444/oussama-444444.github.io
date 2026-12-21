@@ -2,13 +2,15 @@
 
 [Portfolio](https://oussama-444444.github.io/) · [Guided tour](https://oussama-444444.github.io/?film)
 
-A personal portfolio built with Vite, GSAP, ScrollTrigger and Lenis. Animated cursors assemble the page as you scroll. Press **F** to toggle the guided tour, or select **Building** to reveal everything immediately. The portrait follows a mouse or pen with coordinated gaze, head and shoulder movement. When reduced motion is enabled, the original portrait stays still.
+A personal portfolio built with Vite, GSAP, ScrollTrigger and Lenis. Animated cursors assemble the page as you scroll. Press **F** to toggle the guided tour, or select **Building** to reveal everything immediately. The portrait follows a mouse or pen. The eyes lead, then the head and shoulders follow. Touch input and reduced motion leave the portrait still.
 
 ## Development
 
 Use Node.js 22.12 or later. Run `npm ci` and `npm run dev` to start locally. Run `npm run build` followed by `npm run preview` to check the production build.
 
 The hero and contact details live in `index.html`. Edit projects and experience in `main.js` and animation settings in `build.js`. GitHub figures are a December 2026 snapshot.
+
+The portrait uses a depth grid fitted to the 1254 × 1254 image. Adjust gaze and timing in `motion.js`, body movement in `body.vert` and blinking in `skin.frag`. Browsers without WebGL use a simpler motion effect. Run `node --test` to check timing, pose transitions and the depth grid.
 
 The Pages workflow automatically builds and publishes `dist/` after a push to `main`.
 
