@@ -88,3 +88,18 @@ test('curl inertia trails a fast turn and settles without a permanent offset', (
   assert.ok(advance(left, 0.15).sway < 0)
   assert.equal(advance(left, 1.5).sway, 0)
 })
+
+test('small pointer jitter cannot shake a settled head', () => {
+  const advance = play()
+  const held = advance({ x: -0.6, y: 0.3 }, 1.5)
+  const jitter = advance({ x: -0.59, y: 0.28 }, 0.5)
+  for (const key of ['gx', 'gy', 'hx', 'hy', 'tx', 'ty']) assert.equal(jitter[key], held[key])
+})
+
+test('a parked mouse releases the pose and a deliberate move reengages it', () => {
+  const advance = play()
+  const left = { x: -1, y: 0 }
+  assert.ok(advance(left, 1).hx < -0.75)
+  assert.ok(advance(left, 5).resting)
+  assert.ok(advance({ x: 0.65, y: 0 }, 0.4).hx > 0.3)
+})

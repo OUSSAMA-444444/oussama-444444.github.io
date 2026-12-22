@@ -29,37 +29,49 @@ export function eyelid(t) {
 }
 
 export function movement(random = Math.random) {
-  const lookX = spring(40),
-    lookY = spring(40)
-  const headX = spring(18),
-    headY = spring(18)
-  const torsoX = spring(10.95),
-    torsoY = spring(10.95)
+  const lookX = spring(32),
+    lookY = spring(32)
+  const headX = spring(13),
+    headY = spring(13)
+  const torsoX = spring(8.8),
+    torsoY = spring(8.8)
   const hair = spring(10)
-  const focus = spring(40)
-  const engage = spring(10.95)
+  const focus = spring(32)
+  const engage = spring(8.8)
+  let fixation = null, quiet = 0
   let clock = 0,
     blinkAt = -10,
     tempo = 1,
     due = 2.8 + random() * 1.1
   return (target, dt, ambient = false) => {
     clock += dt
-    const awake = target || ambient
-    const attention = focus(target ? 1 : 0, dt)
+
     // Keep diagonal moves within the same anatomical range as horizontal turns.
-    const x = clamp(target?.x ?? 0, -1, 1)
-    const y = clamp(target?.y ?? 0, -1, 1)
+    // Hold fixation through tiny movements, then glance to the next point.
+    if (!target) fixation = null
+    else if (!fixation || Math.hypot(target.x - fixation.x, target.y - fixation.y) > 0.033) {
+      fixation = { x: target.x, y: target.y }
+      quiet = 0
+    }
+    quiet += dt
+    // A parked cursor should not pin the head at an extreme indefinitely.
+    // Gradually release the pose so the next glance starts from rest.
+    const interest = fixation ? 1 - ease(clamp((quiet - 3.4) / 1.1, 0, 1)) : 0
+    const awake = interest > 0 || ambient
+    const attention = focus(interest, dt)
+    const x = clamp(fixation?.x ?? 0, -1, 1)
+    const y = clamp(fixation?.y ?? 0, -1, 1)
     const distance = Math.hypot(x, y)
-    const gain = 1.35 / Math.sqrt(1 + 1.1 * distance * distance)
+    const gain = (interest * 1.12) / Math.sqrt(1 + 0.62 * distance * distance)
     const gx = lookX(x * gain, dt),
       gy = lookY(y * gain, dt)
-    const effort = ease(Math.min(1, distance))
-    const hx = headX(x * gain * (0.64 + 0.36 * effort), dt)
-    const hy = headY(y * gain * (0.65 + 0.35 * effort), dt)
+    const effort = ease(Math.min(1, distance * interest))
+    const hx = headX(x * gain * (0.32 + 0.68 * effort), dt)
+    const hy = headY(y * gain * (0.32 + 0.68 * effort), dt)
     // Small glances don't shift body weight. Larger turns start in the neck
     // and recruit the whole upper body, with a short delay from inertia.
-    const tx = torsoX(x * gain * (0.3 + 0.7 * effort), dt)
-    const ty = torsoY(y * gain * (0.3 + 0.7 * effort), dt)
+    const tx = torsoX(x * gain * (0.06 + 0.94 * effort), dt)
+    const ty = torsoY(y * gain * (0.06 + 0.94 * effort), dt)
     const shift = Math.hypot(gx - hx, gy - hy)
     if (awake && (clock >= due || (clock - blinkAt > 2.4 && clock > 1.7 && shift > 0.56))) {
       blinkAt = clock
@@ -74,8 +86,8 @@ export function movement(random = Math.random) {
     // The eye sockets have a fixed separation. As the head reaches its
     // target the eyes counter-rotate a little, maintaining the fixation.
     return {
-      gx: clamp(-7.4 * attention + 9.1 * gx - 3.2 * hx, -14.8, 1.1),
-      gy: clamp(1.9 * attention + 5.9 * gy - 1.25 * hy, -3.4, 6.65),
+      gx: clamp(-6.6 * attention + 7.9 * gx - 2.2 * hx, -12.3, 0.3),
+      gy: clamp(1.45 * attention + 4.5 * gy - 1.2 * hy, -2.4, 4.6),
       hx,
       hy,
       tx,

@@ -77,7 +77,7 @@ vec3 eye(vec2 p, bool left, vec3 base) {
   float radius=left?14.4:12.85;
   vec2 delta=p-rest-gaze;
   // Correct for the foreshortened opening on the far side of the face.
-  delta.x+=smoothstep(0.,13.,-gaze.x)*(left?0.35:3.25);
+  delta.x+=smoothstep(0.,12.,-gaze.x)*(left?.4:1.35);
   delta.x/=cos(gaze.x/42.);
   float r=length(delta)/radius;
   // The centre of each iris and its catchlight come from the original photo.
@@ -87,12 +87,16 @@ vec3 eye(vec2 p, bool left, vec3 base) {
   float confidence=smoothstep(-.3,1.5,min(source.y-srcRim.x,srcRim.y-source.y));
   vec3 brown=mix(vec3(.215,.106,.065),vec3(.067,.03,.025),smoothstep(.69,1.,r));
   vec3 iris=mix(brown,sampleAt(source),confidence);
-  vec3 sclera=left?vec3(.64,.59,.62):vec3(.78,.73,.74);
+  vec3 sclera=left?vec3(.57,.52,.54):vec3(.68,.61,.59);
   float side=smoothstep(.1,.58,abs((p.x-rest.x+38.)/60.-.52));
   sclera=mix(sclera,left?vec3(.31,.18,.17):vec3(.47,.28,.26),side);
   sclera*=.55+.45*smoothstep(0.,7.,p.y-top);
   sclera*=.85+.15*smoothstep(0.,4.,bottom-p.y);
-  vec3 surface=mix(iris,sclera,smoothstep(.91,1.04,r));
+  // Preserve the actual sclera, lid shadow and tear ducts wherever the
+  // original iris did not move away. Fill only the newly exposed crescent.
+  float original=length(p-rest)/radius;
+  sclera=mix(sclera,base,smoothstep(.96,1.17,original));
+  vec3 surface=mix(iris,sclera,smoothstep(.89,1.06,r));
   float weight=smoothstep(0.,2.,length(gaze)+blink*9.);
   return mix(lid,mix(base,surface,weight),openEye);
 }

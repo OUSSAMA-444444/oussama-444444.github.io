@@ -8,20 +8,19 @@ function smooth(a, b, n) {
   return t * t * (3 - 2 * t)
 }
 function surface(x, y) {
-  // The shirt, collar and neck share a single continuous surface. Weight the
-  // neck above the collar and the skull above the actual curved jawline.
-  const jaw = 533 + 133 * Math.exp(-(((x - 668) / 182) ** 2))
-  const collar = 755 + 142 * Math.exp(-(((x - 650) / 178) ** 2))
-  // Blend over the full length of the neck. At the contour there is no
-  // background texture behind the jaw to hide a short transition.
-  const skull = 1 - smooth(jaw - 30, 875, y)
-  const neck = 1 - smooth(jaw + 28, collar + 12, y)
+  // Fix the neck silhouette to a continuous cylinder. Keep the pronounced
+  // relief of the chin inside the jaw, away from both edges of the throat.
+  const jaw = 525 + 134 * Math.exp(-(((x - 668) / 170) ** 2))
+  const skull = 1 - smooth(jaw - 55, 825, y)
+  const neck = 1 - smooth(525, 877, y)
   const ribs = smooth(620, 880, y) * (1 - smooth(1010, 1270, y))
   const chest = 145 - 157 * ((x - 647) / 630) ** 2
-  const throat = 116 - 36 * ((x - 640) / 188) ** 2
-  const body = chest + (throat - chest) * neck
-  const relief = 1 - smooth(jaw - 22, jaw + 106, y)
-  const z = body + (depthAt(x, y) - body) * relief
+  const throat = 118 - 46 * Math.min(1, ((x - 640) / 177) ** 2)
+  const body = chest + (throat - chest) * (1 - smooth(708, 895, y))
+  // Limit foreshortening at the temples and keep both cheeks rounded.
+  const dome = 145 - 88 * Math.min(1, ((x - 631) / 233) ** 2)
+  const face = 0.76 * depthAt(x, y) + 0.24 * dome
+  const z = body + (face - body) * (1 - smooth(jaw - 68, jaw + 96, y))
   return [x, y, z, skull, neck, ribs]
 }
 function mesh() {

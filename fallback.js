@@ -111,8 +111,8 @@ export function fallbackPortrait(photo) {
     for (const eye of surfaces) drawEye(ctx, eye, gx, gy)
     overlay.style.opacity = attention
     const left = Math.max(0, -hx)
-    const lean = tx * 1.35 + hx * 0.68 - left * 0.92
-    const tilt = tx * 0.65 + hx * 0.35 + left * 1.85
-    layer.style.transform = `perspective(1700px) translate(${lean}%,${ty * 0.28 + hy * 0.41 - breath * 0.23}%) rotateY(${hx * 3.4 - left * 2}deg) rotateX(${-hy * 2.4}deg) rotateZ(${tilt}deg)`
+    const lean = tx * 0.46 + hx * 0.38 - left * 0.24
+    const tilt = tx * 0.18 + hx * 0.12 + left * 0.45
+    layer.style.transform = `perspective(1700px) translate(${lean}%,${ty * 0.28 + hy * 0.41 - breath * 0.23}%) rotateY(${hx * 1.6 - left * 0.9}deg) rotateX(${-hy * 1.2}deg) rotateZ(${tilt}deg)`
   }
 }

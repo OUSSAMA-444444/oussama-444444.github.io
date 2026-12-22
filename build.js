@@ -89,6 +89,7 @@ export function startBuild({ lenis, reduced, sweep, stopSweep, sweeping }) {
   let following = 0,
     lastScroll = 0,
     activeStage = 0,
+    faceBounds,
     protectedAreas = []
   const timed = (delay, fn) => {
     const job = gsap.delayedCall(delay, () => {
@@ -123,6 +124,13 @@ export function startBuild({ lenis, reduced, sweep, stopSweep, sweeping }) {
   }
   function measureHero() {
     heroHeight = $('.hero').offsetHeight
+    const portrait = $('.portrait').getBoundingClientRect()
+    faceBounds = {
+      left: portrait.left + portrait.width * 0.245,
+      right: portrait.left + portrait.width * 0.705,
+      top: portrait.top + scrollY + portrait.height * 0.025,
+      bottom: portrait.top + scrollY + portrait.height * 0.59,
+    }
     protectedAreas = $$('.intro > *, .stats dt, .stats dd, .base > *, header > *').map((el) => {
       const r = el.getBoundingClientRect()
       return {
@@ -162,12 +170,20 @@ export function startBuild({ lenis, reduced, sweep, stopSweep, sweeping }) {
         tx = tx < innerWidth / 2 ? 2 : innerWidth - size - 2
       else tx = innerWidth * 0.335
     }
+    // Reserve the moving portrait at every aspect ratio, including during scroll.
+    const face = faceBounds
+    if (ty + scrollY + size > face.top && ty + scrollY < face.bottom &&
+        tx + size > face.left && tx < face.right) {
+      tx = tx < innerWidth / 2 ? face.left - size - 5 : face.right + 5
+    }
     a.x += (clamp(tx, 2, innerWidth - size - 1) - a.x) * 0.13
     a.y += (clamp(ty, 0, innerHeight - 30) - a.y) * 0.13
     const label = a.el.querySelector('em')
     if (label)
       label.hidden =
-        drift > 0.1 || a.x > innerWidth - 83 || intersects(a.x + size, a.y + size + scrollY, 57, 22)
+        drift > 0.1 || a.x > innerWidth - 83 || intersects(a.x + size, a.y + size + scrollY, 57, 22) ||
+        (a.x + size + 57 > face.left && a.x + size < face.right &&
+         a.y + size + scrollY + 22 > face.top && a.y + size + scrollY < face.bottom)
   }
   function merge() {
     finished = true

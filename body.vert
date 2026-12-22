@@ -28,23 +28,22 @@ vec2 curls(vec2 v) {
   float wave=sin(6.7*travel+.042*v.y+.8*sin(.057*v.x));
   float curl=sin(9.1*travel+.074*v.x-.051*v.y);
   float wind=gust*breeze.y;
-  float bend=wind*(9.4+3.1*wave+1.7*curl)-4.8*breeze.z;
+  float bend=wind*(6.8+2.2*wave+1.3*curl)-4.8*breeze.z;
   rimLight=tips*(wind*(.12+.12*wave+.05*curl)-.10*turn.x);
-  return tips*vec2(bend,-wind*(4.5+2.4*wave-1.9*curl));
+  return tips*vec2(bend,-wind*(3.2+1.8*wave-1.2*curl));
 }
 
 void main() {
   uv=position.xy/1254.;
   vec2 head=turn.xy, body=turn.zw;
-  // The source looks up and to screen right. Unwind that resting pose
-  // before turning left. Level the eye line instead of tipping it further.
-  float left=.5*(sqrt(head.x*head.x+.0036)-.06-head.x);
-  float yaw=.115*head.x-.253*left;
-  float roll=.020*head.x+.084*left;
-  vec3 chest=vec3(.097*body.x,.026*body.y,.022*body.x);
-  vec3 neck=vec3(.044*head.x,.017*head.y,.009*head.x);
-  vec3 skull=vec3(yaw-neck.x-chest.x,.077*head.y-.011*body.y+.024*left,
-                  roll-neck.z-chest.z);
+  // Share the turn between the sternum, base of the neck and skull.
+  // Each joint adds a small angle. No joint twists against its parent
+  // to force the face to match a cursor position.
+  float left=.5*(sqrt(head.x*head.x+.01)-.1-head.x);
+  vec3 chest=vec3(.053*body.x,.011*body.y,.004*body.x);
+  vec3 neck=vec3(.029*head.x,.012*head.y,.002*head.x);
+  vec3 skull=vec3(.022*head.x-.107*left,.039*head.y+.009*left,
+                  .006*head.x+.035*left);
   vec3 p=position;
   p.xy+=curls(position.xy);
   // A blink gently gathers the skin just beneath the eyes and lowers
@@ -54,8 +53,8 @@ void main() {
   float squeeze=life.y*(1.-smoothstep(.42,1.1,abs(socket.x)));
   p.y+=squeeze*(1.15*exp(-10.*pow(abs(socket.y+.62),2.))
                 -1.6*exp(-18.*pow(abs(socket.y-.35),2.)));
-  p=mix(p,around(p,vec3(628.,425.,25.),skull),weights.x);
-  p=mix(p,around(p,vec3(639.,758.,8.),neck),weights.y);
+  p=mix(p,around(p,vec3(631.,432.,48.),skull),weights.x);
+  p=mix(p,around(p,vec3(641.,769.,50.),neck),weights.y);
   p=around(p,vec3(640.,1220.,20.),chest);
 
   // The leading shoulder settles while the far shoulder comes forward.
@@ -63,9 +62,9 @@ void main() {
   float inhale=life.x;
   float side=(position.x-640.)/630.;
   float upper=1.-smoothstep(870.,1254.,position.y);
-  p.x+=upper*body.x*9.+side*3.*inhale*weights.z;
-  p.y+=upper*body.y*4.-inhale*(1.5+5.*weights.z)+side*body.x*8.*weights.z;
-  p.z+=10.*inhale*weights.z;
+  p.x+=upper*body.x*5.+side*1.7*inhale*weights.z;
+  p.y+=upper*body.y*2.-inhale*(.8+3.4*weights.z)+side*body.x*2.5*weights.z;
+  p.z+=6.*inhale*weights.z;
   vec2 screen=p.xy+(p.xy-vec2(634.,456.))*(p.z-position.z)/3600.;
   gl_Position=vec4(screen/627.*vec2(1.,-1.)+vec2(-1.,1.),0.,1.);
 }
