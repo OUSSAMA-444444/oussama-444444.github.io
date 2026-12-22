@@ -65,7 +65,7 @@ vec3 eye(vec2 p, bool left, vec3 base) {
     skin*=.77+.257*sin(3.14159*height)-.51*side*side+(left?-.25:.18)*side;
     skin+=.53*grain;
     skin*=.68+.32*smoothstep(0.,8.,dist);
-    float fade=1.-smoothstep(14.+14.*arch,25.+12.*arch,dist);
+    float fade=1.-smoothstep(16.+16.*arch,25.+16.*arch,dist);
     lid=mix(lid,skin,cover*span*fade*smoothstep(-1.,1.,dist));
     float strand=.37*sin(2.8*p.x+.7*dist)+.19*sin(5.2*p.x-.3*dist);
     float line=abs(dist+.55+strand);

@@ -33,6 +33,8 @@ export function movement(random = Math.random) {
     lookY = spring(32)
   const headX = spring(13),
     headY = spring(13)
+  const neckX = spring(10.8),
+    neckY = spring(10.8)
   const torsoX = spring(8.8),
     torsoY = spring(8.8)
   const clavicles = spring(7.8)
@@ -48,9 +50,10 @@ export function movement(random = Math.random) {
     clock += dt
 
     // Keep diagonal moves within the same anatomical range as horizontal turns.
-    // Hold fixation through tiny movements, then glance to the next point.
+    // Ignore hand tremor when still, but track continuously during a sweep.
     if (!target) fixation = null
-    else if (!fixation || Math.hypot(target.x - fixation.x, target.y - fixation.y) > 0.033) {
+    else if (!fixation || Math.hypot(target.x - fixation.x, target.y - fixation.y) >
+      (quiet < 0.12 ? 0.001 : 0.026)) {
       fixation = { x: target.x, y: target.y }
       quiet = 0
     }
@@ -67,8 +70,11 @@ export function movement(random = Math.random) {
     const gx = lookX(x * gain, dt),
       gy = lookY(y * gain, dt)
     const effort = ease(Math.min(1, distance * interest))
-    const hx = headX(x * gain * (0.32 + 0.68 * effort), dt)
-    const hy = headY(y * gain * (0.32 + 0.68 * effort), dt)
+    const turn = gain * (0.32 + 0.68 * effort)
+    const hx = headX(x * turn, dt)
+    const hy = headY(y * turn, dt)
+    const nx = neckX(x * turn, dt)
+    const ny = neckY(y * turn, dt)
     // Small glances don't shift body weight. Larger turns start in the neck
     // and recruit the whole upper body, with a short delay from inertia.
     // Let the chest engage well before the left edge. Base this on the
@@ -80,7 +86,7 @@ export function movement(random = Math.random) {
     const ty = torsoY(y * gain * (0.06 + 0.94 * effort), dt)
     const shift = Math.hypot(gx - hx, gy - hy)
     if (awake && (clock >= due || (clock - blinkAt > 2.4 && clock > 1.7 && shift > 0.56))) {
-      blinkAt = clock
+      blinkAt = clock >= due && clock - due <= dt ? due : clock
       tempo = 0.91 + 0.18 * random()
       due = clock + 3.4 + random() * 2.7
     }
@@ -88,14 +94,17 @@ export function movement(random = Math.random) {
     const sway = hx - hair(hx, dt)
     const phase = clock * 1.38 + 0.13 * Math.sin(clock * 0.64)
     const chestEngaged = engage(awake ? 1 : 0, dt)
-    const breath = chestEngaged * (0.5 - 0.5 * Math.cos(phase))
+    // Inhale a little faster than the return, without pausing at either end.
+    const breath = chestEngaged * (0.5 - 0.5 * Math.cos(phase + 0.18 * (1 - Math.cos(phase))))
     // The eye sockets have a fixed separation. As the head reaches its
     // target the eyes counter-rotate a little, maintaining the fixation.
     return {
-      gx: clamp(-6.6 * attention + 7.9 * gx - 2.2 * hx, -12.3, 0.3),
-      gy: clamp(1.45 * attention + 4.5 * gy - 1.2 * hy, -2.4, 4.6),
+      gx: clamp(-8.1 * attention + 10.2 * gx - 1.9 * hx, -16, 0.8),
+      gy: clamp(1.75 * attention + 4.4 * gy - 1.1 * hy, -2.2, 4.8),
       hx,
       hy,
+      nx,
+      ny,
       tx,
       ty,
       shoulders,
@@ -105,7 +114,7 @@ export function movement(random = Math.random) {
       time: chestEngaged ? clock : 0,
       wind: chestEngaged,
       sway,
-      resting: !awake && !sway && !attention && !chestEngaged && !blink && !hx && !hy && !tx && !ty && !shoulders && !gx && !gy,
+      resting: !awake && !sway && !attention && !chestEngaged && !blink && !hx && !hy && !nx && !ny && !tx && !ty && !shoulders && !gx && !gy,
     }
   }
 }

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { movement } from './motion.js'
 import { depthAt } from './relief.js'
+import { createRig } from './rig.js'
 
 function play(fps = 60) {
   const step = movement(() => 0.5)
@@ -40,7 +41,7 @@ test('the same turn takes the same time on different displays', () => {
   const reference = sample(60)
   for (const fps of [30, 90, 120]) {
     const pose = sample(fps)
-    for (const joint of ['hx', 'hy', 'tx', 'ty', 'shoulders', 'gx', 'gy', 'breath']) {
+    for (const joint of ['hx', 'hy', 'nx', 'ny', 'tx', 'ty', 'shoulders', 'gx', 'gy', 'breath']) {
       assert.ok(Math.abs(pose[joint] - reference[joint]) < 0.001, joint)
     }
   }
@@ -74,7 +75,7 @@ test('idle animation does not change the gaze or rotate the body', () => {
   let closed = false
   for (let i = 0; i < 300; i++) {
     const pose = step(null, 1 / 60, true)
-    for (const key of ['gx', 'gy', 'hx', 'hy', 'tx', 'ty', 'shoulders', 'sway']) assert.equal(pose[key], 0)
+    for (const key of ['gx', 'gy', 'hx', 'hy', 'nx', 'ny', 'tx', 'ty', 'shoulders', 'sway']) assert.equal(pose[key], 0)
     assert.ok(pose.wind > 0 && pose.wind <= 1 && !pose.resting)
     if (pose.blink > 0.98) closed = true
   }
@@ -93,7 +94,7 @@ test('small pointer jitter cannot shake a settled head', () => {
   const advance = play()
   const held = advance({ x: -0.6, y: 0.3 }, 1.5)
   const jitter = advance({ x: -0.59, y: 0.28 }, 0.5)
-  for (const key of ['gx', 'gy', 'hx', 'hy', 'tx', 'ty']) assert.equal(jitter[key], held[key])
+  for (const key of ['gx', 'gy', 'hx', 'hy', 'nx', 'ny', 'tx', 'ty']) assert.equal(jitter[key], held[key])
 })
 
 test('a parked mouse releases the pose and a deliberate move reengages it', () => {
@@ -120,4 +121,59 @@ test('the collar follows the head and the shoulders settle just after the collar
   assert.ok(moving.hx < moving.tx && moving.tx < moving.shoulders && moving.shoulders < 0)
   const settled = advance(target, 1.4)
   assert.equal(settled.tx, settled.shoulders)
+})
+
+function jointPoint(bone, [x, y, z]) {
+  return [0, 1, 2].map(i => x * bone[i] + y * bone[i + 4] + z * bone[i + 8] + bone[i + 12])
+}
+
+test('joint rotations stay within range on diagonal turns and fast reversals', () => {
+  const rig = createRig()
+  const step = movement(() => 0.5)
+  for (const x of [-1, 1, -0.5, 0, 1]) {
+    for (const y of [0, -1, 1, 0.4]) {
+      for (let frame = 0; frame < 80; frame++) {
+        const pose = rig(step({ x, y }, 1 / 60))
+        for (const [index, limit] of [2.1, 4.4, 8, 3, 3].entries()) {
+          const m = pose.subarray(index * 16)
+          const trace = m[0] + m[5] + m[10]
+          const angle = Math.acos(Math.min(1, (trace - 1) / 2)) * 180 / Math.PI
+          assert.ok(angle <= limit, 'joint ' + index + ' rotated ' + angle)
+        }
+      }
+    }
+  }
+})
+
+test('neck and shoulders share pivots with the chest during a left turn', () => {
+  const rig = createRig()
+  const pose = rig(play()({ x: -1, y: 0 }, 0.2))
+  const [chest, neck, skull, left, right] =
+    Array.from({ length: 5 }, (_, i) => pose.subarray(16 * i, 16 * (i + 1)))
+  for (const [child, parent, pivot] of [
+    [neck, chest, [641, 769, 50]],
+    [skull, neck, [631, 432, 48]],
+    [left, chest, [518, 796, 114]],
+    [right, chest, [762, 796, 114]],
+  ]) {
+    const a = jointPoint(child, pivot)
+    const b = jointPoint(parent, pivot)
+    a.forEach((value, axis) => assert.ok(Math.abs(value - b[axis]) < 0.001))
+  }
+  assert.ok(jointPoint(left, [165, 940, 65])[1] > 940)
+  assert.ok(jointPoint(right, [1115, 940, 65])[1] < 940)
+  assert.ok(Math.abs(jointPoint(chest, [640, 880, 145])[0] - 640) < 8)
+})
+
+test('leaving the hero releases all joints while breathing continues', () => {
+  const step = movement(() => 0.5)
+  const rig = createRig()
+  for (let i = 0; i < 60; i++) step({ x: -1, y: 1 }, 1 / 60, true)
+  const first = step(null, 1 / 60, true)
+  assert.ok(first.hx < -0.6 && first.hx > first.nx && first.nx > first.tx)
+  let neutral
+  for (let i = 0; i < 100; i++) neutral = step(null, 1 / 60, true)
+  assert.ok(neutral.breath > 0 && neutral.gx === 0 && neutral.gy === 0)
+  const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+  rig(neutral).forEach((value, i) => assert.ok(value === identity[i % 16]))
 })

@@ -1,3 +1,4 @@
+import { createRig } from './rig.js'
 import { depthAt } from './relief.js'
 import vertex from './body.vert?raw'
 import fragment from './skin.frag?raw'
@@ -26,11 +27,16 @@ function surface(x, y) {
 function mesh() {
   const vertices = [],
     indices = []
-  const steps = 144
+  const steps = 120
   for (let row = 0; row <= steps; row++) {
     for (let col = 0; col <= steps; col++) {
       vertices.push(...surface((col * size) / steps, (row * size) / steps))
       if (row === steps || col === steps) continue
+      // Skip transparent tiles above the shoulder line. The extra
+      // margin covers stray curls, the rim light and linear filtering.
+      const bottom = ((row + 1) * size) / steps
+      const width = Math.max(344, 152 + (bottom - 700) * 1.8)
+      if (Math.abs(((col + 0.5) * size) / steps - 628) > width) continue
       const i = row * (steps + 1) + col,
         j = i + steps + 1
       indices.push(i, j, i + 1, i + 1, j, j + 1)
@@ -41,7 +47,7 @@ function mesh() {
 
 // Retain the original image as a layout anchor, accessible alternative and
 // immediate fallback. There is no per-frame texture upload or camera access.
-export function createPortrait(photo) {
+export function createPortrait(photo, onLoss, onRestore) {
   const canvas = document.createElement('canvas')
   const gl = canvas.getContext('webgl', {
     alpha: true,
@@ -82,7 +88,8 @@ export function createPortrait(photo) {
     gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 24, offset)
   }
   const turn = gl.getUniformLocation(program, 'turn')
-  const shoulders = gl.getUniformLocation(program, 'shoulders')
+  const rig = createRig()
+  const bones = gl.getUniformLocation(program, 'bones[0]')
   const life = gl.getUniformLocation(program, 'life')
   const breeze = gl.getUniformLocation(program, 'breeze')
   const gaze = gl.getUniformLocation(program, 'gaze')
@@ -99,19 +106,27 @@ export function createPortrait(photo) {
     photo.style.opacity = ''
     canvas.hidden = true
   }
-  canvas.addEventListener('webglcontextlost', hide)
-  return function render(pose) {
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault()
+    hide()
+    onLoss?.()
+  })
+  canvas.addEventListener('webglcontextrestored', () => {
+    canvas.remove()
+    onRestore?.()
+  }, { once: true })
+  return function render(pose, cssWidth = photo.clientWidth) {
     if (!pose || gl.isContextLost()) {
       hide()
       return
     }
-    const width = Math.min(size, Math.round(photo.clientWidth * devicePixelRatio))
+    const width = Math.min(size, Math.round(cssWidth * Math.min(devicePixelRatio, 1.75)))
     if (canvas.width !== width || canvas.height !== width) {
       canvas.width = canvas.height = width
       gl.viewport(0, 0, width, width)
     }
-    gl.uniform4f(turn, pose.hx, pose.hy, pose.tx, pose.ty)
-    gl.uniform1f(shoulders, pose.shoulders)
+    gl.uniformMatrix4fv(bones, false, rig(pose))
+    gl.uniform2f(turn, pose.hx, pose.shoulders)
     gl.uniform3f(breeze, pose.time, pose.wind, pose.sway)
     gl.uniform2f(life, pose.breath, pose.blink)
     gl.uniform2f(gaze, pose.gx, pose.gy)

@@ -1550,23 +1550,10 @@ html:has(nav.open) .agents {
     flex-wrap: wrap;
   }
 }
-.gaze {
-  filter: blur(0.38px);
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .gaze {display: none;}
-}
 .portrait-motion {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-}
-.portrait-layer {
-  position: relative;
-  transform-origin: 50% 63%;
 }
