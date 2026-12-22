@@ -62,9 +62,29 @@ test('leaving during a blink lets both the lids and the chest return to rest', (
 })
 
 test('the depth surface covers the full portrait, including its borders', () => {
-  for (let i = 0; i <= 96; i++) {
-    for (let j = 0; j <= 96; j++) {
-      assert.ok(Number.isFinite(depthAt((1254 * i) / 96, (1254 * j) / 96)))
+  for (let i = 0; i <= 144; i++) {
+    for (let j = 0; j <= 144; j++) {
+      assert.ok(Number.isFinite(depthAt((1254 * i) / 144, (1254 * j) / 144)))
     }
   }
+})
+
+test('idle animation does not change the gaze or rotate the body', () => {
+  const step = movement(() => 0.5)
+  let closed = false
+  for (let i = 0; i < 300; i++) {
+    const pose = step(null, 1 / 60, true)
+    for (const key of ['gx', 'gy', 'hx', 'hy', 'tx', 'ty', 'sway']) assert.equal(pose[key], 0)
+    assert.ok(pose.wind > 0 && pose.wind <= 1 && !pose.resting)
+    if (pose.blink > 0.98) closed = true
+  }
+  assert.ok(closed)
+})
+
+test('curl inertia trails a fast turn and settles without a permanent offset', () => {
+  const advance = play()
+  advance({ x: 1, y: 0 }, 1.5)
+  const left = { x: -1, y: 0 }
+  assert.ok(advance(left, 0.15).sway < 0)
+  assert.equal(advance(left, 1.5).sway, 0)
 })

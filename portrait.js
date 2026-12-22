@@ -12,19 +12,22 @@ function surface(x, y) {
   // neck above the collar and the skull above the actual curved jawline.
   const jaw = 533 + 133 * Math.exp(-(((x - 668) / 182) ** 2))
   const collar = 755 + 142 * Math.exp(-(((x - 650) / 178) ** 2))
-  const skull = 1 - smooth(jaw - 2, jaw + 94, y)
+  // Blend over the full length of the neck. At the contour there is no
+  // background texture behind the jaw to hide a short transition.
+  const skull = 1 - smooth(jaw - 30, 875, y)
   const neck = 1 - smooth(jaw + 28, collar + 12, y)
   const ribs = smooth(620, 880, y) * (1 - smooth(1010, 1270, y))
   const chest = 145 - 157 * ((x - 647) / 630) ** 2
-  const throat = 109 - 72 * ((x - 640) / 188) ** 2
+  const throat = 116 - 36 * ((x - 640) / 188) ** 2
   const body = chest + (throat - chest) * neck
-  const z = body + (depthAt(x, y) - body) * skull
+  const relief = 1 - smooth(jaw - 22, jaw + 106, y)
+  const z = body + (depthAt(x, y) - body) * relief
   return [x, y, z, skull, neck, ribs]
 }
 function mesh() {
   const vertices = [],
     indices = []
-  const steps = 96
+  const steps = 144
   for (let row = 0; row <= steps; row++) {
     for (let col = 0; col <= steps; col++) {
       vertices.push(...surface((col * size) / steps, (row * size) / steps))
@@ -81,6 +84,7 @@ export function createPortrait(photo) {
   }
   const turn = gl.getUniformLocation(program, 'turn')
   const life = gl.getUniformLocation(program, 'life')
+  const breeze = gl.getUniformLocation(program, 'breeze')
   const gaze = gl.getUniformLocation(program, 'gaze')
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
@@ -107,6 +111,7 @@ export function createPortrait(photo) {
       gl.viewport(0, 0, width, width)
     }
     gl.uniform4f(turn, pose.hx, pose.hy, pose.tx, pose.ty)
+    gl.uniform3f(breeze, pose.time, pose.wind, pose.sway)
     gl.uniform2f(life, pose.breath, pose.blink)
     gl.uniform2f(gaze, pose.gx, pose.gy)
     gl.clear(gl.COLOR_BUFFER_BIT)

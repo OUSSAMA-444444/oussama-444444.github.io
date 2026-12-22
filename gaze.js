@@ -12,19 +12,23 @@ export async function followPointer(photo, reduced) {
   const holder = photo.parentElement
   const root = document.documentElement
   const modal = document.querySelector('dialog')
-  let render,
-    pointer,
-    frame = 0,
-    previous = 0,
-    simulate = movement(),
-    visible = true
-  let lastDraw = 0,
-    lastMove = 0,
-    blinking = false
+  let render, pointer
+  let frame = 0, previous = 0, lastDraw = 0, lastMove = 0
+  let visible = false, ambient = false, blinking = false
+  let simulate = movement()
+
+  const paused = () =>
+    !visible || reduced.matches || document.hidden || root.classList.contains('film') || modal.open
+
   function request() {
     if (!frame) frame = requestAnimationFrame(update)
   }
-  function stop() {
+
+  function refresh() {
+    if (!paused()) {
+      request()
+      return
+    }
     cancelAnimationFrame(frame)
     frame = previous = lastDraw = lastMove = 0
     blinking = false
@@ -32,41 +36,45 @@ export async function followPointer(photo, reduced) {
     simulate = movement()
     render?.(null)
   }
+
   function release() {
     pointer = null
-    if (render) request()
+    lastMove = performance.now()
+    if (render && !paused()) request()
   }
+
   function update(now) {
     frame = 0
-    if (reduced.matches || document.hidden || !visible) {
-      stop()
+    if (paused()) {
+      refresh()
       return
     }
-    const rect = holder.getBoundingClientRect()
-    const originX = rect.left + (rect.width * 657) / 1254
-    const originY = rect.top + (rect.height * 342) / 1254
-    const active =
-      pointer && originY > 0 && originY < innerHeight && !root.classList.contains('film') && !modal.open
-    if (!active && !previous) return
-    if (!render) render = createPortrait(photo) || fallbackPortrait(photo)
-    if (!render) return
-    const target = active
-      ? {
-          x: (pointer.x - originX) / (innerWidth * 0.52),
-          y: (pointer.y - originY) / (innerHeight * 0.58),
-        }
-      : null
+    if (!render) {
+      render = createPortrait(photo)
+      ambient = Boolean(render)
+      if (!render) render = fallbackPortrait(photo)
+      if (!render) return
+    }
+    let target = null
+    if (pointer) {
+      const rect = holder.getBoundingClientRect()
+      const originX = rect.left + (rect.width * 657) / 1254
+      const originY = rect.top + (rect.height * 342) / 1254
+      target = {
+        x: (pointer.x - originX) / (innerWidth * 0.52),
+        y: (pointer.y - originY) / (innerHeight * 0.58),
+      }
+    }
     const dt = previous ? Math.min(0.085, (now - previous) / 1000) : 1 / 60
     previous = now
-    const pose = simulate(target, dt)
+    const pose = simulate(target, dt, ambient)
     if (pose.resting) {
       render(null)
       previous = 0
       return
     }
-    // Once the pose settles, breathing only needs a few redraws per second.
-    // Keep every frame during turns and blinks, including the final open lid.
-    if (!active || now - lastMove < 1100 || pose.blink || blinking || now - lastDraw >= 50) {
+    // Use the display cadence for tracking and blinks, 30 fps for the breeze.
+    if (!lastDraw || now - lastMove < 1100 || pose.blink || blinking || now - lastDraw >= 32) {
       render(pose)
       lastDraw = now
       blinking = pose.blink > 0
@@ -76,14 +84,7 @@ export async function followPointer(photo, reduced) {
   window.addEventListener(
     'pointermove',
     (event) => {
-      if (
-        event.pointerType === 'touch' ||
-        reduced.matches ||
-        !visible ||
-        modal.open ||
-        root.classList.contains('film')
-      )
-        return
+      if (event.pointerType === 'touch' || paused()) return
       lastMove = performance.now()
       pointer = { x: event.clientX, y: event.clientY }
       request()
@@ -93,20 +94,16 @@ export async function followPointer(photo, reduced) {
   root.addEventListener('pointerleave', release)
   window.addEventListener('blur', release)
   window.addEventListener('pointercancel', release)
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stop()
-  })
-  reduced.addEventListener('change', () => {
-    if (reduced.matches) stop()
-  })
+  document.addEventListener('visibilitychange', refresh)
+  reduced.addEventListener('change', refresh)
+  // Only run the ambient animation while the face is on screen.
+  const eyeLine = document.createElement('span')
+  eyeLine.style.cssText = 'position:absolute;left:50%;top:27%;width:1px;height:1px;pointer-events:none'
+  holder.append(eyeLine)
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
-    if (!visible) stop()
-  }).observe(holder)
-  new MutationObserver(() => {
-    if (root.classList.contains('film')) release()
-  }).observe(root, { attributes: true, attributeFilter: ['class'] })
-  new MutationObserver(() => {
-    if (modal.open) release()
-  }).observe(modal, { attributes: true, attributeFilter: ['open'] })
+    refresh()
+  }).observe(eyeLine)
+  new MutationObserver(refresh).observe(root, { attributes: true, attributeFilter: ['class'] })
+  new MutationObserver(refresh).observe(modal, { attributes: true, attributeFilter: ['open'] })
 }
