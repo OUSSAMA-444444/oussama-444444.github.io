@@ -2,7 +2,7 @@
 
 [Portfolio](https://oussama-444444.github.io/) · [Guided tour](https://oussama-444444.github.io/?film)
 
-A personal portfolio built with Vite, GSAP, ScrollTrigger and Lenis. Animated cursors assemble the page as you scroll. Press **F** to toggle the guided tour, or select **Building** to reveal everything immediately. The portrait follows a mouse or pen. The eyes lead, then the head and shoulders follow. The breeze enters from the red-lit side and lifts the outer curls. Touch screens keep the gentle breathing, breeze and blinks without tracking taps. Reduced motion leaves the photograph still.
+A personal portfolio built with Vite, GSAP, ScrollTrigger and Lenis. Animated cursors assemble the page as you scroll. Press **F** to toggle the guided tour, or select **Building** to reveal everything immediately. The portrait follows a mouse or pen. The eyes lead, then the head and chest follow. On a left turn the collar shifts with the chest, the left side of the portrait recedes, and the opposite shoulder comes forward. The breeze enters from the red-lit side and lifts the outer curls. Touch screens keep the gentle breathing, breeze and blinks without tracking taps. Reduced motion leaves the photograph still.
 
 ## Development
 

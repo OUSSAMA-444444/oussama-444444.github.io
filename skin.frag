@@ -1,6 +1,7 @@
 precision highp float;
 varying vec2 uv;
 varying float rimLight;
+varying float fabricLight;
 uniform sampler2D photo;
 uniform vec2 gaze;
 uniform vec2 life;
@@ -109,5 +110,6 @@ void main() {
   // Modulate existing red highlights only, leaving the dark curls dark.
   float red=smoothstep(.03,.46,color.r-color.g);
   color.rgb+=vec3(.78,.085,.034)*rimLight*red;
+  color.rgb*=1.+fabricLight;
   gl_FragColor=color;
 }

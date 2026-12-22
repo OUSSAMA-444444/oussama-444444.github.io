@@ -3,10 +3,12 @@
 attribute vec3 position;
 attribute vec3 weights;
 uniform vec4 turn;
+uniform float shoulders;
 uniform vec2 life;
 uniform vec3 breeze; // time, engagement, inertial deflection
 varying vec2 uv;
 varying float rimLight;
+varying float fabricLight;
 
 vec3 around(vec3 point, vec3 origin, vec3 angles) {
   vec3 p=point-origin;
@@ -57,14 +59,39 @@ void main() {
   p=mix(p,around(p,vec3(641.,769.,50.),neck),weights.y);
   p=around(p,vec3(640.,1220.,20.),chest);
 
-  // The leading shoulder settles while the far shoulder comes forward.
-  // Anchor the base of the shirt and keep the collar attached to the neck.
-  float inhale=life.x;
+  // Rotate the rib cage around the spine. Carry the base of the neck
+  // with the sternum without adding the full chest yaw to the head.
+  float yaw=.087*body.x+.079*min(body.x,0.);
+  float torso=smoothstep(540.,810.,position.y);
+  float upper=1.-smoothstep(925.,1280.,position.y);
+  vec3 pivot=vec3(640.,960.,0.);
+  vec3 rotated=around(p,pivot,vec3(yaw,0.,0.));
+  vec3 carried=p+vec3(97.*sin(yaw),0.,97.*(cos(yaw)-1.));
+  p=mix(carried,rotated,torso);
+  // Weight transfer is strongest at the shoulders. The head stays balanced
+  // above the collar and the lower edge of the shirt stays inside the frame.
+  float reach=body.x+.75*min(body.x,0.);
+  float shift=(19.+10.*smoothstep(615.,925.,position.y))*reach;
+  p.x+=upper*shift;
+
+  // Each clavicle hinges beside the collar. The shoulder on the turn
+  // side recedes and settles, the opposite shoulder lifts and advances.
   float side=(position.x-640.)/630.;
-  float upper=1.-smoothstep(870.,1254.,position.y);
-  p.x+=upper*body.x*5.+side*1.7*inhale*weights.z;
-  p.y+=upper*body.y*2.-inhale*(.8+3.4*weights.z)+side*body.x*2.5*weights.z;
+  float arm=smoothstep(.18,.68,abs(side))*smoothstep(708.,920.,position.y);
+  float lift=.041*shoulders+.040*min(shoulders,0.);
+  vec3 hinge=vec3(640.+sign(side)*122.,796.,114.);
+  vec3 shoulder=around(p,hinge,vec3(.038*shoulders,0.,lift));
+  p=mix(p,shoulder,arm*upper);
+
+  float inhale=life.x;
+  p.x+=side*1.7*inhale*weights.z;
+  p.y+=upper*body.y*2.-inhale*(.8+3.4*weights.z);
   p.z+=6.*inhale*weights.z;
+  // The near shoulder picks up the soft key light as it advances.
+  float cloth=smoothstep(887.,956.,position.y+130.*smoothstep(.18,.40,abs(side)));
+  fabricLight=cloth*(.045+.24*smoothstep(.20,.86,abs(side))-.29*side*shoulders);
   vec2 screen=p.xy+(p.xy-vec2(634.,456.))*(p.z-position.z)/3600.;
+  float base=smoothstep(995.,1235.,position.y);
+  screen=mix(screen,position.xy,base);
   gl_Position=vec4(screen/627.*vec2(1.,-1.)+vec2(-1.,1.),0.,1.);
 }

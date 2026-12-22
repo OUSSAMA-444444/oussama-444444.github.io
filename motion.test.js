@@ -40,7 +40,7 @@ test('the same turn takes the same time on different displays', () => {
   const reference = sample(60)
   for (const fps of [30, 90, 120]) {
     const pose = sample(fps)
-    for (const joint of ['hx', 'hy', 'tx', 'ty', 'gx', 'gy', 'breath']) {
+    for (const joint of ['hx', 'hy', 'tx', 'ty', 'shoulders', 'gx', 'gy', 'breath']) {
       assert.ok(Math.abs(pose[joint] - reference[joint]) < 0.001, joint)
     }
   }
@@ -74,7 +74,7 @@ test('idle animation does not change the gaze or rotate the body', () => {
   let closed = false
   for (let i = 0; i < 300; i++) {
     const pose = step(null, 1 / 60, true)
-    for (const key of ['gx', 'gy', 'hx', 'hy', 'tx', 'ty', 'sway']) assert.equal(pose[key], 0)
+    for (const key of ['gx', 'gy', 'hx', 'hy', 'tx', 'ty', 'shoulders', 'sway']) assert.equal(pose[key], 0)
     assert.ok(pose.wind > 0 && pose.wind <= 1 && !pose.resting)
     if (pose.blink > 0.98) closed = true
   }
@@ -102,4 +102,22 @@ test('a parked mouse releases the pose and a deliberate move reengages it', () =
   assert.ok(advance(left, 1).hx < -0.75)
   assert.ok(advance(left, 5).resting)
   assert.ok(advance({ x: 0.65, y: 0 }, 0.4).hx > 0.3)
+})
+
+test('a deliberate left glance engages the shoulders before the edge of the screen', () => {
+  const left = play()({ x: -0.55, y: 0 }, 1.5)
+  const right = play()({ x: 0.55, y: 0 }, 1.5)
+  const near = play()({ x: -0.1, y: 0.9 }, 1.5)
+  assert.ok(left.shoulders < -0.5)
+  assert.ok(Math.abs(left.shoulders) > right.shoulders)
+  assert.ok(Math.abs(near.shoulders) < 0.015)
+})
+
+test('the collar follows the head and the shoulders settle just after the collar', () => {
+  const advance = play()
+  const target = { x: -1, y: 0 }
+  const moving = advance(target, 0.2)
+  assert.ok(moving.hx < moving.tx && moving.tx < moving.shoulders && moving.shoulders < 0)
+  const settled = advance(target, 1.4)
+  assert.equal(settled.tx, settled.shoulders)
 })

@@ -35,6 +35,7 @@ export function movement(random = Math.random) {
     headY = spring(13)
   const torsoX = spring(8.8),
     torsoY = spring(8.8)
+  const clavicles = spring(7.8)
   const hair = spring(10)
   const focus = spring(32)
   const engage = spring(8.8)
@@ -70,7 +71,12 @@ export function movement(random = Math.random) {
     const hy = headY(y * gain * (0.32 + 0.68 * effort), dt)
     // Small glances don't shift body weight. Larger turns start in the neck
     // and recruit the whole upper body, with a short delay from inertia.
-    const tx = torsoX(x * gain * (0.06 + 0.94 * effort), dt)
+    // Let the chest engage well before the left edge. Base this on the
+    // horizontal reach alone, so looking down cannot trigger a shoulder turn.
+    const reach = ease(clamp((Math.abs(x) * interest - 0.06) / (x < 0 ? 0.56 : 0.8), 0, 1))
+    const drive = x * gain * (0.07 + 0.93 * reach)
+    const tx = torsoX(drive, dt)
+    const shoulders = clavicles(drive, dt)
     const ty = torsoY(y * gain * (0.06 + 0.94 * effort), dt)
     const shift = Math.hypot(gx - hx, gy - hy)
     if (awake && (clock >= due || (clock - blinkAt > 2.4 && clock > 1.7 && shift > 0.56))) {
@@ -92,13 +98,14 @@ export function movement(random = Math.random) {
       hy,
       tx,
       ty,
+      shoulders,
       blink,
       breath,
       attention,
       time: chestEngaged ? clock : 0,
       wind: chestEngaged,
       sway,
-      resting: !awake && !sway && !attention && !chestEngaged && !blink && !hx && !hy && !tx && !ty && !gx && !gy,
+      resting: !awake && !sway && !attention && !chestEngaged && !blink && !hx && !hy && !tx && !ty && !shoulders && !gx && !gy,
     }
   }
 }
