@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { movement } from './motion.js'
+import { portrait } from './portrait-config.js'
+import { eyelid, mapPointer, movement } from './motion.js'
 import { depthAt } from './relief.js'
 import { createRig } from './rig.js'
 
@@ -176,4 +177,70 @@ test('leaving the hero releases all joints while breathing continues', () => {
   assert.ok(neutral.breath > 0 && neutral.gx === 0 && neutral.gy === 0)
   const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
   rig(neutral).forEach((value, i) => assert.ok(value === identity[i % 16]))
+})
+
+test('the same socket-relative target survives image scaling and clipping', () => {
+  const x = (544 + 604 + 710 + 768) / 4
+  const y = (345.6 + 336.1) / 2
+  for (const width of [320, 753.65625, 1254, 1760]) {
+    const rect = { left: -63, top: -25, width, height: width }
+    const pointer = dx => mapPointer({}, rect.left + (x + dx) * width / 1254,
+      rect.top + y * width / 1254, rect)
+    assert.equal(play()(pointer(0), 0.6).gx, 0)
+    assert.ok(Math.abs(pointer(0).y) < 1e-10)
+    assert.ok(Math.abs(pointer(150).x - 150 / (1254 * portrait.pointer.reachX)) < 1e-10)
+    assert.ok(play()(pointer(-150), 0.6).gx < 0 && play()(pointer(150), 0.6).gx > 0)
+  }
+})
+
+test('all corners and rapid reversals keep both iris centres inside the photographed openings', () => {
+  const step = movement(() => 0.5)
+  const { left, right, leftLimit, rightLimit, upLimit, downLimit } = portrait.eyes
+  const pose = {}
+  for (const x of [1, -1, 0, 3, -3, 1]) {
+    for (const y of [-2, 0, 2]) {
+      for (let i = 0; i < 80; i++) {
+        assert.equal(step({ x, y }, 1 / 60, true, pose), pose)
+        assert.ok(pose.gx >= -leftLimit && pose.gx <= rightLimit)
+        assert.ok(pose.gy >= -upLimit && pose.gy <= downLimit)
+        for (const { iris, corners } of [left, right]) {
+          const pupil = iris[0] + pose.gx * iris[3]
+          assert.ok(pupil > corners[0] + 8 && pupil < corners[2] - 8)
+        }
+        assert.ok(Math.abs(pose.gx * (left.iris[3] - right.iris[3])) < 0.6)
+      }
+      assert.equal(Math.sign(pose.gx), Math.sign(x))
+    }
+  }
+})
+
+test('blink holds a full seal and reopens more slowly without resetting gaze', () => {
+  const { close, hold, open } = portrait.blink
+  assert.ok(close < open)
+  assert.equal(eyelid(0), 0)
+  assert.equal(eyelid(close / 1000), 1)
+  assert.equal(eyelid((close + hold) / 1000), 1)
+  assert.equal(eyelid((close + hold + open) / 1000), 0)
+  const advance = play()
+  const target = { x: 1, y: -0.5 }
+  // Compare identical clocks because a parked target also begins to release.
+  const reference = movement(() => 0.99)
+  let before
+  for (let i = 0; i < 207; i++) before = reference(target, 1 / 60)
+  const during = advance(target, 3.45)
+  assert.equal(before.blink, 0)
+  assert.equal(during.blink, 1)
+  assert.equal(before.gx, during.gx)
+  assert.equal(before.gy, during.gy)
+})
+
+test('a double blink has an open gap and cannot chain into a third', () => {
+  const step = movement(() => 0)
+  let started = 0, closed = false
+  for (let i = 0; i < 500; i++) {
+    const now = step(null, 0.01, true).blink > 0
+    if (now && !closed) started++
+    closed = now
+  }
+  assert.equal(started, 2)
 })

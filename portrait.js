@@ -3,7 +3,10 @@ import { depthAt } from './relief.js'
 import vertex from './body.vert?raw'
 import fragment from './skin.frag?raw'
 
-const size = 1254
+import { diagnosticShaders } from './portrait-debug.js'
+import { portrait } from './portrait-config.js'
+
+const { size, eyes } = portrait
 function smooth(a, b, n) {
   const t = Math.max(0, Math.min(1, (n - a) / (b - a)))
   return t * t * (3 - 2 * t)
@@ -11,9 +14,9 @@ function smooth(a, b, n) {
 function surface(x, y) {
   // Fix the neck silhouette to a continuous cylinder. Keep the pronounced
   // relief of the chin inside the jaw, away from both edges of the throat.
-  const jaw = 525 + 134 * Math.exp(-(((x - 668) / 170) ** 2))
-  const skull = 1 - smooth(jaw - 55, 825, y)
-  const neck = 1 - smooth(525, 877, y)
+  const jaw = 527 + 134 * Math.exp(-(((x - 673) / 181) ** 2))
+  const skull = 1 - smooth(jaw - 11, jaw + 105, y)
+  const neck = 1 - smooth(665, 879, y)
   const ribs = smooth(620, 880, y) * (1 - smooth(1010, 1270, y))
   const chest = 145 - 157 * ((x - 647) / 630) ** 2
   const throat = 118 - 46 * Math.min(1, ((x - 640) / 177) ** 2)
@@ -21,7 +24,7 @@ function surface(x, y) {
   // Limit foreshortening at the temples and keep both cheeks rounded.
   const dome = 145 - 88 * Math.min(1, ((x - 631) / 233) ** 2)
   const face = 0.76 * depthAt(x, y) + 0.24 * dome
-  const z = body + (face - body) * (1 - smooth(jaw - 68, jaw + 96, y))
+  const z = body + (face - body) * (1 - smooth(jaw - 18, jaw + 99, y))
   return [x, y, z, skull, neck, ribs]
 }
 function mesh() {
@@ -47,7 +50,7 @@ function mesh() {
 
 // Retain the original image as a layout anchor, accessible alternative and
 // immediate fallback. There is no per-frame texture upload or camera access.
-export function createPortrait(photo, onLoss, onRestore) {
+export function createPortrait(photo, onLoss, onRestore, debug = false) {
   const canvas = document.createElement('canvas')
   const gl = canvas.getContext('webgl', {
     alpha: true,
@@ -56,28 +59,36 @@ export function createPortrait(photo, onLoss, onRestore) {
     premultipliedAlpha: false,
   })
   if (!gl) return null
+  const sources = import.meta.env.DEV && debug ? diagnosticShaders(vertex, fragment) : [vertex, fragment]
   const program = gl.createProgram()
   for (const [kind, source] of [
-    [gl.VERTEX_SHADER, vertex],
-    [gl.FRAGMENT_SHADER, fragment],
+    [gl.VERTEX_SHADER, sources[0]],
+    [gl.FRAGMENT_SHADER, sources[1]],
   ]) {
     const shader = gl.createShader(kind)
     gl.shaderSource(shader, source)
     gl.compileShader(shader)
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
       console.warn(gl.getShaderInfoLog(shader))
+      gl.deleteShader(shader)
+      gl.deleteProgram(program)
       return null
     }
     gl.attachShader(program, shader)
     gl.deleteShader(shader)
   }
   gl.linkProgram(program)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    console.warn(gl.getProgramInfoLog(program))
+    gl.deleteProgram(program)
+    return null
+  }
   gl.useProgram(program)
   const { vertices, indices } = mesh()
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+  const grid = gl.createBuffer(), triangles = gl.createBuffer()
+  gl.bindBuffer(gl.ARRAY_BUFFER, grid)
   gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer())
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, triangles)
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW)
   for (const [attr, offset] of [
     ['position', 0],
@@ -90,10 +101,17 @@ export function createPortrait(photo, onLoss, onRestore) {
   const turn = gl.getUniformLocation(program, 'turn')
   const rig = createRig()
   const bones = gl.getUniformLocation(program, 'bones[0]')
-  const life = gl.getUniformLocation(program, 'life')
+  const breath = gl.getUniformLocation(program, 'breath')
+  const blink = gl.getUniformLocation(program, 'blink')
+  gl.uniform1f(gl.getUniformLocation(program, 'lowerShare'), portrait.blink.lowerShare)
+  for (const name of ['left', 'right']) {
+    gl.uniform4fv(gl.getUniformLocation(program, name + 'Iris'), eyes[name].iris)
+    gl.uniform4fv(gl.getUniformLocation(program, name + 'Corners'), eyes[name].corners)
+  }
   const breeze = gl.getUniformLocation(program, 'breeze')
   const gaze = gl.getUniformLocation(program, 'gaze')
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
+  const texture = gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_2D, texture)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
@@ -115,7 +133,7 @@ export function createPortrait(photo, onLoss, onRestore) {
     canvas.remove()
     onRestore?.()
   }, { once: true })
-  return function render(pose, cssWidth = photo.clientWidth) {
+  function render(pose, cssWidth = photo.clientWidth) {
     if (!pose || gl.isContextLost()) {
       hide()
       return
@@ -128,7 +146,8 @@ export function createPortrait(photo, onLoss, onRestore) {
     gl.uniformMatrix4fv(bones, false, rig(pose))
     gl.uniform2f(turn, pose.hx, pose.shoulders)
     gl.uniform3f(breeze, pose.time, pose.wind, pose.sway)
-    gl.uniform2f(life, pose.breath, pose.blink)
+    gl.uniform1f(breath, pose.breath)
+    gl.uniform1f(blink, pose.blink)
     gl.uniform2f(gaze, pose.gx, pose.gy)
     gl.clear(gl.COLOR_BUFFER_BIT)
     gl.drawElements(gl.TRIANGLES, indices.length, gl.UNSIGNED_SHORT, 0)
@@ -137,4 +156,13 @@ export function createPortrait(photo, onLoss, onRestore) {
       photo.style.opacity = '0'
     }
   }
+  render.dispose = () => {
+    hide()
+    canvas.remove()
+    gl.deleteBuffer(grid)
+    gl.deleteBuffer(triangles)
+    gl.deleteTexture(texture)
+    gl.deleteProgram(program)
+  }
+  return render
 }

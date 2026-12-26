@@ -4,110 +4,108 @@ varying float rimLight;
 varying float fabricLight;
 uniform sampler2D photo;
 uniform vec2 gaze;
-uniform vec2 life;
+uniform vec4 leftIris, rightIris; // original centre, radius, perspective
+uniform vec4 leftCorners, rightCorners;
+uniform float blink, lowerShare;
 
 vec3 sampleAt(vec2 pixel) {
   return texture2D(photo,pixel/1254.).rgb;
 }
 
-// The arcs follow the two photographed lash lines. Their endpoints stay
-// pinned at the tear duct and outer corner as the two lids meet.
-vec2 aperture(float x, bool left) {
-  float u=clamp(left?(x-544.)/60.:(x-710.)/58.,0.,1.);
-  float chord=left?mix(355.6,349.,u):mix(341.,343.8,u);
+// Asymmetric lash lines fitted to the photograph. The two curves share both
+// endpoints, so the tear ducts never move, including at full closure.
+vec2 aperture(float u, bool left, vec4 corners) {
   vec2 curve=left ?
     vec2((15.27*u-20.41)*u-6.79,(2.32*u-3.97)*u+3.49):
     vec2((.59-18.17*u)*u-8.05,(6.57-2.45*u)*u-1.98);
-  return chord+4.*u*(1.-u)*curve;
+  return mix(corners.y,corners.w,u)+4.*u*(1.-u)*curve;
 }
 
 vec3 eye(vec2 p, bool left, vec3 base) {
-  if(p.x>613. && p.x<701.)return base;
-  vec2 rim=aperture(p.x,left);
-  float h=rim.y-rim.x;
-  if(p.y<rim.x-35. || p.y>rim.y+15.)return base;
-  // The tear ducts stay attached. Most of the closure comes from the
-  // upper lid. Its outer corner leads the inner corner by a few ms.
-  float u=clamp(left?(p.x-544.)/60.:(p.x-710.)/58.,0.,1.);
+  vec4 corners=left?leftCorners:rightCorners;
+  float u=(p.x-corners.x)/(corners.z-corners.x);
+  float v=clamp(u,0.,1.);
+  vec2 rim=aperture(v,left,corners);
+  if(p.y<rim.x-30. || p.y>rim.y+12.) return base;
   float outer=left?1.-u:u;
-  float inset=4.*u*(1.-u);
-  float blink=life.y+life.y*(1.-life.y)*(.26*(outer-.5)+(left?.055:-.055));
-  float down=clamp(gaze.y*.024,0.,.16);
-  float chord=left?mix(355.6,349.,u):mix(341.,343.8,u);
-  float seam=chord+inset*3.8;
-  float top=mix(rim.x+h*down,seam,blink);
-  float bottom=mix(rim.y,seam,blink);
+  if(outer < -.09 || outer > 1.27) return base;
+  float h=rim.y-rim.x;
+  float closure=blink+blink*(1.-blink)*(.14*(outer-.5)+(left?.025:-.025));
+  // Let the centre drape slightly below the sides of the closed lid.
+  float seam=rim.y-h*lowerShare*(.48+1.24*abs(2.*v-1.));
+  float top=mix(rim.x+h*max(0.,gaze.y)*.017,seam,closure);
+  float bottom=mix(rim.y,seam,closure);
   float drop=top-rim.x;
+  float lift=rim.y-bottom;
   float d=top-p.y;
-  float lift=(rim.y-bottom)*(1.-smoothstep(0.,10.,p.y-bottom));
-  float openEye=smoothstep(-.5,1.5,-d)*smoothstep(-.65,1.,bottom-p.y);
-  openEye*=smoothstep(.0,1.,h)*(1.-smoothstep(.85,.98,blink));
 
-  // Fold the upper lid down over the globe. Preserve the lash roots at
-  // full resolution, and soften the old crease as the lid opens out.
-  float travel=drop*(1.-smoothstep(1.,drop+14.,d));
-  vec3 lid=sampleAt(p+vec2(0.,p.y>(top+bottom)*.5?lift:-travel));
-  float cover=smoothstep(.0,.82,blink);
-  if(cover>0. && d>-9.){
-    // The corners of the lash line extend beyond the exposed eye. Let the
-    // outer lashes sweep out onto the temple as the crease disappears.
-    float v=left?(604.-p.x)/60.:(p.x-710.)/58.;
-    float side=v-.5;
-    float span=smoothstep(-.14,.13,v)*(1.-smoothstep(.99,1.38,v));
-    float arch=4.*v*(1.-v);
-    float lineY=left?349.+6.6*v:341.+2.8*v;
-    float dist=mix(d,lineY+3.8*arch-p.y,blink);
-    float height=clamp(dist/29.,0.,1.);
-    // Preserve fine skin grain while the lid unfolds across the eyeball.
-    vec2 detail=p+vec2(0.,-101.);
+  // Unfold the strip above the upper lashes, keeping the roots sharp and
+  // leaving the brow in place. The lower lid rises only at the wet line.
+  float upper=drop*(1.-smoothstep(1.,drop+17.,d));
+  float lower=lift*(1.-smoothstep(0.,11.,p.y-bottom));
+  vec3 lid=sampleAt(p+vec2(0.,p.y>(top+bottom)*.5?lower:-upper));
+  if(closure>0. && d>-6.) {
+    // There is no closed-lid plate. Carry the local lid colour into the
+    // fold, borrowing high frequency grain from nearby skin on the same side.
+    float span=smoothstep(-.075,.14,outer)*(1.-smoothstep(.96,1.26,outer));
+    float fold=smoothstep(0.,.86,closure)*span;
+    vec2 detail=p-vec2(0.,100.);
     vec3 grain=sampleAt(detail)-sampleAt(detail+vec2(2.,2.));
-    vec3 skin=left?vec3(.582,.335,.262):vec3(.743,.451,.346);
-    skin*=.77+.257*sin(3.14159*height)-.51*side*side+(left?-.25:.18)*side;
-    skin+=.53*grain;
-    skin*=.68+.32*smoothstep(0.,8.,dist);
-    float fade=1.-smoothstep(16.+16.*arch,25.+16.*arch,dist);
-    lid=mix(lid,skin,cover*span*fade*smoothstep(-1.,1.,dist));
-    float strand=.37*sin(2.8*p.x+.7*dist)+.19*sin(5.2*p.x-.3*dist);
-    float line=abs(dist+.55+strand);
-    float lash=1.-smoothstep(.65,2.35+1.75*outer,line);
-    float shadow=1.-smoothstep(0.,7.,abs(dist+1.35));
-    lid=mix(lid,vec3(.07,.023,.021),cover*span*max(.46*shadow,.97*lash));
+    // A single lit patch per lid avoids stretching dark lash pixels into
+    // vertical stripes. Feather the outer lashes past the aperture.
+    vec3 skin=sampleAt(left?vec2(577.,330.):vec2(747.,320.));
+    float side=outer-.5;
+    float dist=d+closure*(u-v)*(corners.w-corners.y);
+    float arch=4.*v*(1.-v);
+    skin*=.76+.22*sin(3.14159*clamp(dist/29.,0.,1.))-.54*side*side+(left?-.23:.14)*side;
+    skin=skin*vec3(1.,.92,.88)+.42*grain;
+    skin*=.7+.3*smoothstep(0.,8.,dist);
+    lid=mix(lid,skin,fold*smoothstep(-1.,1.,dist)*(1.-smoothstep(11.+14.*arch,21.+14.*arch,dist)));
+    vec3 roots=sampleAt(vec2(p.x,rim.x-1.7));
+    float lash=1.-smoothstep(.6,2.1+1.6*outer,abs(dist+.2));
+    float shadow=1.-smoothstep(0.,5.,abs(dist+.7));
+    lid=mix(lid,min(roots,vec3(.13,.055,.04)),fold*max(.37*shadow,lash));
   }
-  if(openEye<.001)return lid;
-  vec2 rest=left?vec2(580.3,345.):vec2(751.9,335.9);
-  float radius=left?14.4:12.85;
-  vec2 delta=p-rest-gaze;
-  // Correct for the foreshortened opening on the far side of the face.
-  delta.x+=smoothstep(0.,12.,-gaze.x)*(left?.4:1.35);
-  delta.x/=cos(gaze.x/42.);
-  float r=length(delta)/radius;
-  // The centre of each iris and its catchlight come from the original photo.
-  // Continue the dark outer ring across areas hidden by lashes in that photo.
-  vec2 source=rest+delta;
-  vec2 srcRim=aperture(source.x,left);
-  float confidence=smoothstep(-.3,1.5,min(source.y-srcRim.x,srcRim.y-source.y));
-  vec3 brown=mix(vec3(.215,.106,.065),vec3(.067,.03,.025),smoothstep(.69,1.,r));
-  vec3 iris=mix(brown,sampleAt(source),confidence);
-  vec3 sclera=left?vec3(.57,.52,.54):vec3(.68,.61,.59);
-  float side=smoothstep(.1,.58,abs((p.x-rest.x+38.)/60.-.52));
-  sclera=mix(sclera,left?vec3(.31,.18,.17):vec3(.47,.28,.26),side);
-  sclera*=.55+.45*smoothstep(0.,7.,p.y-top);
-  sclera*=.85+.15*smoothstep(0.,4.,bottom-p.y);
-  // Preserve the actual sclera, lid shadow and tear ducts wherever the
-  // original iris did not move away. Fill only the newly exposed crescent.
-  float original=length(p-rest)/radius;
-  sclera=mix(sclera,base,smoothstep(.96,1.17,original));
-  vec3 surface=mix(iris,sclera,smoothstep(.89,1.06,r));
-  float weight=smoothstep(0.,2.,length(gaze)+blink*9.);
-  return mix(lid,mix(base,surface,weight),openEye);
+  if(h<=0.) return lid;
+  float visible=smoothstep(-.25,1.35,-d)*smoothstep(-.4,1.,bottom-p.y)
+               *smoothstep(.15,1.75,bottom-top);
+  if(visible<.001) return lid;
+
+  // Translate the photographed iris and catchlight together, in bind
+  // coordinates. Only the surrounding aperture clips the circular iris.
+  vec4 iris=left?leftIris:rightIris;
+  vec2 offset=gaze*iris.w;
+  vec2 src=p-offset;
+  float r=length(src-iris.xy)/iris.z;
+  float srcU=clamp((src.x-corners.x)/(corners.z-corners.x),0.,1.);
+  vec2 sourceRim=aperture(srcU,left,corners);
+  float valid=smoothstep(.15,1.8,min(src.y-sourceRim.x,sourceRim.y-src.y));
+  vec3 ring=mix(vec3(.20,.098,.064),vec3(.063,.028,.022),smoothstep(.68,1.,r));
+  vec3 globe=mix(ring,sampleAt(src),valid);
+
+  // Expose only the crescent vacated by the iris. Sample the real sclera
+  // on the same eye and retain its warm falloff towards the corners.
+  float donor=left?.295:.31;
+  vec2 whiteRim=aperture(donor,left,corners);
+  float height=clamp((p.y-rim.x)/h,.23,.79);
+  vec3 white=sampleAt(vec2(mix(corners.x,corners.z,donor),mix(whiteRim.x,whiteRim.y,height)));
+  float edge=smoothstep(.53,1.,u);
+  white*=mix(vec3(.96),vec3(.63,.51,.49),edge);
+  white*=.63+.37*smoothstep(0.,5.,p.y-rim.x);
+  white*=.78+.22*smoothstep(0.,4.,rim.y-p.y);
+  white=mix(white,base,smoothstep(.95,1.14,length(p-iris.xy)/iris.z));
+  vec3 eyeColor=mix(globe,white,smoothstep(.92,1.055,r));
+  eyeColor=mix(base,eyeColor,smoothstep(0.,1.35,length(offset)));
+  eyeColor*=1.-.33*smoothstep(0.,4.,drop)*(1.-smoothstep(0.,5.,-d));
+  return mix(lid,eyeColor,visible);
 }
+
 void main() {
   vec4 color=texture2D(photo,uv);
   vec2 p=uv*1254.;
-  if(p.y>300. && p.y<370. && p.x>518. && p.x<792.){
+  if(p.y>300. && p.y<370. && p.x>520. && p.x<790.){
     color.rgb=eye(p,p.x<636.,color.rgb);
   }
-  // Modulate existing red highlights only, leaving the dark curls dark.
   float red=smoothstep(.03,.46,color.r-color.g);
   color.rgb+=vec3(.78,.085,.034)*rimLight*red;
   color.rgb*=1.+fabricLight;
