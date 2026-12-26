@@ -17,3 +17,6 @@ The Pages workflow automatically builds and publishes `dist/` after a push to `m
 ## Visuals
 
 The portrait is an AI-assisted interpretation of my own photograph. The MRI examples come from [The Tumor Paradox](https://github.com/OUSSAMA-444444/the-tumor-paradox), based on the Cheng Brain Tumor Dataset. Project previews use illustrative dashboard values. The Mobility Copilot comparison shows a prototype with fictional train times.
+
+
+© 2026 Oussama Touate. All rights reserved.
