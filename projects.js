@@ -63,20 +63,7 @@ export const projects = [
     repo: 'OUSSAMA-444444/NeonCharts-Traiding-Platform',
   },
   
-  {
-    title: 'MatchScope',
-    category: 'Analytics',
-    icon: 'trophy',
-    theme: 'green',
-    tags: ['Python', 'Streamlit', 'SQLite'],
-    intro: 'A football research dashboard for comparing teams and testing forecasts on past matches.',
-    detail:
-      'I extended an existing football research project with a dashboard for Premier League and Champions League matches. Historical simulations use only the results available before each kickoff, so I can check how forecasts would have performed at the time.',
-    note: 'Local extension of FootballBettingAgent. The preview uses sample results.',
-    preview: () => `<strong>Team comparison</strong>
-      <div class="scoreline">ARS <b>2 – 1</b> LIV</div>
-      ${bars([['Possession', 56], ['Shots on target', 67], ['Duels won', 48]])}`,
-  },
+  
   
   {
     title: 'SEA Platform',
