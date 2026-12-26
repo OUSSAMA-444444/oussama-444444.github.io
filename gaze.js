@@ -12,7 +12,7 @@ export async function followPointer(photo, reduced) {
   const holder = photo.parentElement
   const target = {}, pose = {}
   let debug
-  let render, rect, tracking = false, x = 0, y = 0
+  let render, rect, bounds, tracking = false, x = 0, y = 0
   let unavailable = false, dirty = true
   let frame = 0, previous = 0, lastDraw = 0, lastMove = 0
   let visible = false, blinking = false
@@ -61,7 +61,7 @@ export async function followPointer(photo, reduced) {
     }
     const redraw = dirty
     if (dirty) {
-      const bounds = hero.getBoundingClientRect()
+      bounds = hero.getBoundingClientRect()
       rect = photo.getBoundingClientRect()
       dirty = false
       if (tracking && (y < bounds.top || y >= bounds.bottom ||
@@ -69,7 +69,7 @@ export async function followPointer(photo, reduced) {
     }
     const dt = previous ? Math.min(0.1, (now - previous) / 1000) : 1 / 60
     previous = now
-    simulate(tracking ? mapPointer(target, x, y, rect) : null, dt, true, pose)
+    simulate(tracking ? mapPointer(target, x, y, rect, bounds) : null, dt, true, pose)
     // Display cadence during motion, including the return from a parked
     // pointer. Between blinks the breeze alone needs only half as many draws.
     const sinceMove = (now - lastMove) / 1000

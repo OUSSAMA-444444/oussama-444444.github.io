@@ -6,7 +6,7 @@ import fragment from './skin.frag?raw'
 import { diagnosticShaders } from './portrait-debug.js'
 import { portrait } from './portrait-config.js'
 
-const { size, eyes } = portrait
+const { size, eyes, mesh: shape } = portrait
 function smooth(a, b, n) {
   const t = Math.max(0, Math.min(1, (n - a) / (b - a)))
   return t * t * (3 - 2 * t)
@@ -15,16 +15,20 @@ function surface(x, y) {
   // Fix the neck silhouette to a continuous cylinder. Keep the pronounced
   // relief of the chin inside the jaw, away from both edges of the throat.
   const jaw = 527 + 134 * Math.exp(-(((x - 673) / 181) ** 2))
-  const skull = 1 - smooth(jaw - 11, jaw + 105, y)
+  const skull = 1 - smooth(jaw - 11, jaw + shape.skullBlend, y)
   const neck = 1 - smooth(665, 879, y)
   const ribs = smooth(620, 880, y) * (1 - smooth(1010, 1270, y))
   const chest = 145 - 157 * ((x - 647) / 630) ** 2
   const throat = 118 - 46 * Math.min(1, ((x - 640) / 177) ** 2)
   const body = chest + (throat - chest) * (1 - smooth(708, 895, y))
   // Limit foreshortening at the temples and keep both cheeks rounded.
-  const dome = 145 - 88 * Math.min(1, ((x - 631) / 233) ** 2)
-  const face = 0.76 * depthAt(x, y) + 0.24 * dome
-  const z = body + (face - body) * (1 - smooth(jaw - 18, jaw + 99, y))
+  const dome = shape.domeDepth - 88 * Math.min(1, ((x - 631) / 233) ** 2)
+  // Preserve nose and lip parallax. Dampen the steep depth gradients at
+  // the ears so turning cannot pull the rim and cheek apart.
+  const sides = smooth(shape.innerRadius, shape.outerRadius, Math.abs(x - shape.centreX))
+  const relief = shape.centralRelief + (shape.outerRelief - shape.centralRelief) * sides
+  const face = dome + relief * (depthAt(x, y) - dome)
+  const z = body + (face - body) * (1 - smooth(jaw - 18, jaw + shape.depthBlend, y))
   return [x, y, z, skull, neck, ribs]
 }
 function mesh() {

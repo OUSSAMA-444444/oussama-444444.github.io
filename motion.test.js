@@ -23,7 +23,7 @@ test('eyes lead a change of direction, followed by the head and then the chest',
   assert.ok(glance.gx < start.gx && glance.hx > 0 && glance.tx > 0)
   const turn = advance(left, 0.1)
   assert.ok(turn.hx < 0 && turn.tx > 0)
-  const settled = advance(left, 1.2)
+  const settled = advance(left, 1.6)
   assert.ok(settled.tx < 0 && settled.tx === settled.hx)
 })
 
@@ -42,7 +42,7 @@ test('the same turn takes the same time on different displays', () => {
   const reference = sample(60)
   for (const fps of [30, 90, 120]) {
     const pose = sample(fps)
-    for (const joint of ['hx', 'hy', 'nx', 'ny', 'tx', 'ty', 'shoulders', 'gx', 'gy', 'breath']) {
+    for (const joint of ['hx', 'hy', 'nx', 'ny', 'tx', 'ty', 'shoulders', 'shoulderPitch', 'gx', 'gy', 'breath']) {
       assert.ok(Math.abs(pose[joint] - reference[joint]) < 0.001, joint)
     }
   }
@@ -76,7 +76,7 @@ test('idle animation does not change the gaze or rotate the body', () => {
   let closed = false
   for (let i = 0; i < 300; i++) {
     const pose = step(null, 1 / 60, true)
-    for (const key of ['gx', 'gy', 'hx', 'hy', 'nx', 'ny', 'tx', 'ty', 'shoulders', 'sway']) assert.equal(pose[key], 0)
+    for (const key of ['gx', 'gy', 'hx', 'hy', 'nx', 'ny', 'tx', 'ty', 'shoulders', 'shoulderPitch', 'sway']) assert.equal(pose[key], 0)
     assert.ok(pose.wind > 0 && pose.wind <= 1 && !pose.resting)
     if (pose.blink > 0.98) closed = true
   }
@@ -115,11 +115,12 @@ test('a deliberate left glance engages the shoulders before the edge of the scre
   assert.ok(Math.abs(near.shoulders) < 0.015)
 })
 
-test('the collar follows the head and the shoulders settle just after the collar', () => {
+test('the head leads the neck, shoulders and slower upper torso', () => {
   const advance = play()
   const target = { x: -1, y: 0 }
   const moving = advance(target, 0.2)
-  assert.ok(moving.hx < moving.tx && moving.tx < moving.shoulders && moving.shoulders < 0)
+  assert.ok(moving.hx < moving.nx && moving.nx < moving.shoulders)
+  assert.ok(moving.shoulders < moving.tx && moving.tx < 0)
   const settled = advance(target, 1.4)
   assert.equal(settled.tx, settled.shoulders)
 })
@@ -128,20 +129,66 @@ function jointPoint(bone, [x, y, z]) {
   return [0, 1, 2].map(i => x * bone[i] + y * bone[i + 4] + z * bone[i + 8] + bone[i + 12])
 }
 
-test('joint rotations stay within range on diagonal turns and fast reversals', () => {
+// Recover the actual yaw, pitch and roll uploaded to WebGL. A combined
+// trace angle cannot detect a reversed axis or an excessive yaw alone.
+function angles(matrices, index) {
+  const m = matrices.subarray(index * 16)
+  const deg = 180 / Math.PI
+  return [Math.atan2(-m[2], m[10]) * deg, Math.asin(-m[6]) * deg, Math.atan2(-m[4], m[5]) * deg]
+}
+
+test('absolute joint angles stay bounded during diagonal turns and rapid reversals', () => {
   const rig = createRig()
   const step = movement(() => 0.5)
+  const { head, neck, torso, shoulders } = portrait
+  const limits = [torso, neck, head, shoulders, shoulders]
+  const tol = 0.00001
   for (const x of [-1, 1, -0.5, 0, 1]) {
     for (const y of [0, -1, 1, 0.4]) {
       for (let frame = 0; frame < 80; frame++) {
         const pose = rig(step({ x, y }, 1 / 60))
-        for (const [index, limit] of [2.1, 4.4, 8, 3, 3].entries()) {
-          const m = pose.subarray(index * 16)
-          const trace = m[0] + m[5] + m[10]
-          const angle = Math.acos(Math.min(1, (trace - 1) / 2)) * 180 / Math.PI
-          assert.ok(angle <= limit, 'joint ' + index + ' rotated ' + angle)
+        for (const [index, joint] of limits.entries()) {
+          const [yaw, pitch, roll] = angles(pose, index)
+          assert.ok(yaw >= -(joint === head ? head.left : joint.yaw) - tol)
+          assert.ok(yaw <= (joint === head ? head.right : joint.yaw) + tol)
+          assert.ok(pitch >= -(joint.up ?? joint.pitch) - tol && pitch <= (joint.down ?? joint.pitch) + tol)
+          assert.ok(Math.abs(roll) <= (joint.roll ?? joint.lift) + tol)
         }
       }
+    }
+  }
+})
+
+test('absolute yaw reaches the intended angles without adding parent rotations', () => {
+  const rig = createRig()
+  for (const x of [-1, 1]) {
+    const pose = rig(play()({ x, y: 0 }, 1.6))
+    const { torso, neck, head, shoulders } = portrait
+    const expected = [torso.yaw, neck.yaw, x < 0 ? head.left : head.right, shoulders.yaw, shoulders.yaw]
+    expected.forEach((value, i) => assert.ok(Math.abs(angles(pose, i)[0] - x * value) < 0.001))
+  }
+})
+
+test('horizontal sweep has a quiet centre, continuous control and a soft edge', () => {
+  const rig = createRig()
+  const rect = { left: 343, top: 146, width: 754, height: 754 }
+  const bounds = { left: 0, right: 1440 }
+  const sample = x => {
+    const target = mapPointer({}, x, 450, rect, bounds)
+    return angles(rig(play()(target, 1.6)), 2)[0]
+  }
+  assert.equal(Math.abs(sample(720)), 0)
+  for (const direction of [-1, 1]) {
+    const yaw = fraction => direction * sample(720 + direction * fraction * 720)
+    const middle = yaw(0.5), edge = yaw(1)
+    assert.ok(middle > 0.5 * edge && middle < 0.75 * edge)
+    assert.ok(yaw(0.75) < 0.94 * edge)
+    assert.ok(edge - yaw(0.9) < yaw(0.6) - middle)
+    let last = 0
+    for (let i = 1; i <= 100; i++) {
+      const current = yaw(i / 100)
+      assert.ok(current >= last && current - last < 0.2)
+      last = current
     }
   }
 })
@@ -184,12 +231,16 @@ test('the same socket-relative target survives image scaling and clipping', () =
   const y = (345.6 + 336.1) / 2
   for (const width of [320, 753.65625, 1254, 1760]) {
     const rect = { left: -63, top: -25, width, height: width }
-    const pointer = dx => mapPointer({}, rect.left + (x + dx) * width / 1254,
-      rect.top + y * width / 1254, rect)
-    assert.equal(play()(pointer(0), 0.6).gx, 0)
-    assert.ok(Math.abs(pointer(0).y) < 1e-10)
-    assert.ok(Math.abs(pointer(150).x - 150 / (1254 * portrait.pointer.reachX)) < 1e-10)
-    assert.ok(play()(pointer(-150), 0.6).gx < 0 && play()(pointer(150), 0.6).gx > 0)
+    const bounds = { left: 0, right: width * 0.92 }
+    const origin = rect.left + x * width / 1254
+    const pointer = px => mapPointer({}, px, rect.top + y * width / 1254, rect, bounds)
+    assert.equal(play()(pointer(origin), 0.6).gx, 0)
+    assert.ok(Math.abs(pointer(origin).y) < 1e-10)
+    assert.ok(Math.abs(pointer((origin + bounds.right) / 2).x - 0.5) < 1e-10)
+    assert.equal(pointer(bounds.left).x, -1)
+    assert.equal(pointer(bounds.right).x, 1)
+    assert.ok(play()(pointer(origin - width * 0.1), 0.6).gx < 0)
+    assert.ok(play()(pointer(origin + width * 0.1), 0.6).gx > 0)
   }
 })
 
@@ -243,4 +294,24 @@ test('a double blink has an open gap and cannot chain into a third', () => {
     closed = now
   }
   assert.equal(started, 2)
+})
+
+test('corners retain horizontal reach while limiting combined pitch', () => {
+  for (const x of [-1, 1]) {
+    for (const y of [-1, 1]) {
+      const pose = play()({ x, y }, 1.6)
+      assert.ok(pose.hx * x > 0.9 && pose.hx * x < 1)
+      assert.ok(pose.hy * y > 0 && pose.hy * y < 0.8)
+    }
+  }
+})
+
+test('eye excursion eases back as the head catches up in either direction', () => {
+  for (const x of [-1, 1]) {
+    const advance = play()
+    const glance = advance({ x, y: 0 }, 0.1)
+    const settled = advance({ x, y: 0 }, 1.5)
+    assert.ok(x * glance.hx < x * settled.hx)
+    assert.ok(x * glance.gx > x * settled.gx && x * settled.gx > 0)
+  }
 })

@@ -4,7 +4,12 @@
 import { portrait } from './portrait-config.js'
 
 const { torso, neck, head: skull, shoulders: arms } = portrait
-const scale = Math.PI / (180 * 0.88)
+const scale = Math.PI / 180
+
+// Signed, unit-range inputs. Eye compensation and the matrices must
+// agree on the physical angles, including the asymmetric limits.
+export const yawDegrees = x => x * (x < 0 ? skull.left : skull.right)
+export const pitchDegrees = y => y * (y < 0 ? skull.up : skull.down)
 
 function joint(out, parent, pivot, yaw, pitch, roll) {
   const [x, y, z] = pivot
@@ -35,17 +40,16 @@ export function createRig() {
   const matrices = new Float32Array(80)
   const [ribs, spine, head, l, r] = Array.from({ length: 5 }, (_, i) =>
     matrices.subarray(16 * i, 16 * (i + 1)))
-  return ({ hx, hy, nx, ny, tx, ty, shoulders }) => {
+  return ({ hx, hy, nx, ny, tx, ty, shoulders, shoulderPitch }) => {
     const n = neck.influence * scale
     const a = arms.influence * scale
     joint(ribs, null, torso.pivot, torso.yaw * tx * scale, torso.pitch * ty * scale, torso.roll * tx * scale)
     joint(spine, ribs, neck.pivot, neck.yaw * nx * n, neck.pitch * ny * n, neck.roll * nx * n)
-    joint(head, spine, skull.pivot, (hx < 0 ? skull.left : skull.right) * hx * scale,
-      (hy < 0 ? skull.up : skull.down) * hy * scale, skull.roll * hx * scale)
+    joint(head, spine, skull.pivot, yawDegrees(hx) * scale, pitchDegrees(hy) * scale, skull.roll * hx * scale)
     const yaw = arms.yaw * shoulders * a
     const lift = arms.lift * shoulders * a
-    joint(l, ribs, arms.left, yaw, arms.pitch * ty * a, lift)
-    joint(r, ribs, arms.right, yaw, arms.pitch * ty * a, lift)
+    joint(l, ribs, arms.left, yaw, arms.pitch * shoulderPitch * a, lift)
+    joint(r, ribs, arms.right, yaw, arms.pitch * shoulderPitch * a, lift)
     return matrices
   }
 }

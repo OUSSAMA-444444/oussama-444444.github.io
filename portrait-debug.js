@@ -1,4 +1,5 @@
 import { portrait } from './portrait-config.js'
+import { pitchDegrees, yawDegrees } from './rig.js'
 
 // Insert diagnostics into the same draw so markers follow the deformed
 // surface at any zoom. Called only from Vite development branches.
@@ -35,7 +36,10 @@ export function diagnostics() {
     element.setAttribute('aria-hidden', 'true')
     document.body.append(element)
   }
+  const { neck, torso, shoulders } = portrait
   const pair = (x, y) => x.toFixed(2) + ', ' + y.toFixed(2)
+  const joint = (part, x, y, influence = 1) =>
+    pair(x * part.yaw * influence, y * part.pitch * influence)
   return {
     show(p, input, x, y) {
       info.hidden = !p
@@ -45,8 +49,10 @@ export function diagnostics() {
       info.textContent = [
         'Target ' + (input ? pair(input.x, input.y) : 'released'),
         'Gaze px ' + pair(p.gx, p.gy) + '  Blink ' + p.blink.toFixed(2),
-        'Head ' + pair(p.hx, p.hy) + '  Neck ' + pair(p.nx, p.ny),
-        'Chest ' + pair(p.tx, p.ty) + '  Shoulders ' + p.shoulders.toFixed(2),
+        'Head ° ' + pair(yawDegrees(p.hx), pitchDegrees(p.hy)),
+        'Neck ° ' + joint(neck, p.nx, p.ny, neck.influence),
+        'Chest ° ' + joint(torso, p.tx, p.ty),
+        'Shoulders ° ' + joint(shoulders, p.shoulders, p.shoulderPitch, shoulders.influence),
       ].join('\n')
     },
     remove() {

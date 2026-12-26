@@ -124,11 +124,20 @@ header {
   height: var(--bar);
 }
 .logo {
-  font: 900 36px/0.9 Archivo;
-  letter-spacing: -0.1em;
-  font-stretch: 94%;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 48px;
+  overflow: hidden;
+  background: var(--ink);
 }
-.logo span,
+.logo img {
+  mix-blend-mode: screen;
+  width: 100%;
+  grid-area: 1 / 1;
+  min-height: 0;
+  object-fit: contain;
+}
 h1 b,
 .section-title > span,
 .comparison h2 span + span {
@@ -1278,7 +1287,7 @@ article:hover .window {
     padding-bottom: 50px;
   }
   .logo {
-    font-size: 31px;
+    width: 64px;
   }
   .cv {
     margin-left: auto;
