@@ -1,3 +1,4 @@
+import { projects, screen, mobility } from './projects.js'
 import { followPointer } from './gaze.js'
 import {
   createIcons,
@@ -17,6 +18,13 @@ import {
   X,
   Plus,
   Activity,
+  TrainFront,
+  BriefcaseBusiness,
+  Network,
+  Trophy,
+  Database,
+  Terminal,
+  NotebookTabs,
   ChartNoAxesCombined,
   Brain,
   PanelsTopLeft,
@@ -54,6 +62,13 @@ const icons = () =>
       X,
       Plus,
       Activity,
+      TrainFront,
+      BriefcaseBusiness,
+      Network,
+      Trophy,
+      Database,
+      Terminal,
+      NotebookTabs,
       ChartNoAxesCombined,
       Brain,
       PanelsTopLeft,
@@ -66,65 +81,11 @@ const icons = () =>
     },
     attrs: { 'aria-hidden': 'true' },
   })
-const git = 'https://github.com/OUSSAMA-444444/'
-const projects = [
-  {
-    title: 'MANTIS',
-    category: 'Industrial AI',
-    icon: 'activity',
-    tags: ['SCADA', 'LLM', 'Document retrieval'],
-    intro: 'Live equipment monitoring with an assistant that cites technical manuals.',
-    detail:
-      'During my internship at Lear Corporation, I designed and built a system for tracking equipment, reviewing its history and managing alarms. I connected an AI assistant to the technical documentation so operators could verify its answers. I also implemented access controls for the dashboard and assistant.',
-    note: 'Illustrative dashboard with sample equipment data. The implementation is private.',
-  },
-  {
-    title: 'The Tumor Paradox',
-    category: 'Research',
-    icon: 'brain',
-    tags: ['Computer vision', 'Grad-CAM', 'CNN'],
-    intro: 'Can an MRI classifier get the answer right while looking in the wrong place?',
-    detail:
-      'I compared four classifiers on 3,064 MRI slices from 233 patients. I kept each patient’s scans in a single split, then used Grad-CAM and masked tumor regions to study which parts of the image influenced the predictions. Cropping around the tumor helped in development, but the advantage on the 47 held-out patients was inconclusive.',
-    note: 'Research study using the Cheng Brain Tumor Dataset. Images from the project repository.',
-    repo: 'the-tumor-paradox',
-  },
-  {
-    title: 'NeonCharts',
-    category: 'Fintech',
-    icon: 'chart-no-axes-combined',
-    tags: ['PostgreSQL', 'Serverless', 'TypeScript'],
-    intro: 'A market dashboard combining price charts, news and AI summaries.',
-    detail:
-      'I worked on the data layer of this team project. I designed the PostgreSQL schema, modeled the financial data, optimized queries and wrote serverless functions. The interface brings price movements, economic events and news summaries into one view.',
-    note: 'Interface recreation with illustrative market data.',
-    repo: 'NeonCharts-Traiding-Platform',
-  },
-]
-function chart(seed, id) {
-  let value = 88
-  const path = Array.from({ length: 120 }, (_, i) => {
-    seed = (seed * 16807) % 2147483647
-    value += (seed / 2147483647 - 0.5) * 13
-    value += (85 - i * 0.51 + Math.sin(i / 5) * 8 - value) * 0.26
-    return (i ? 'L' : 'M') + i * 3 + ',' + value.toFixed(1)
-  }).join(' ')
-  return `<svg viewBox="0 0 357 114" preserveAspectRatio="none" class="plot"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".42"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="${path}V114H0Z" fill="url(#${id})"/><path d="${path}" stroke="currentColor" stroke-width="2" fill="none"/></svg>`
-}
-function screen(index, id) {
-  const p = projects[index]
-  const body = [
-    `<strong>Line overview</strong><div class="mini-metrics"><span>Online<b>24</b></span><span>Alerts<b>02</b></span><span>Uptime<b>99.8%</b></span></div><div class="graph">Power consumption ${chart(820, id)}</div>`,
-    `<strong>Attribution study</strong><div class="scans"><span></span><span></span><span></span></div><div class="captions"><span>Meningioma</span><span>Glioma</span><span>Pituitary</span></div><div class="study">3,064 slices &nbsp; / &nbsp; 233 patients &nbsp; / &nbsp; 4 models</div>`,
-    `<strong>Market overview</strong><div class="market"><div class="graph">BTC / USD<b>$67,248.81 <em>+2.34%</em></b>${chart(7281, id)}</div><div class="watch">Watchlist${['AAPL', 'NVDA', 'MSFT', 'TSLA', 'AMZN'].map((v, i) => `<span>${v}<em>${['+1.2', '+3.8', '−0.4', '+2.1', '+0.8'][i]}%</em></span>`).join('')}</div></div>`,
-  ][index]
-  return `<div class="mock mock${index}" aria-hidden="true"><div class="window"><div class="topline"><i data-lucide="${p.icon}"></i>${p.title}<span>•••</span></div><div class="rail">${['panels-top-left', 'layers', 'bell', 'settings'].map((i) => `<i data-lucide="${i}"></i>`).join('')}</div><div class="workspace">${body}</div></div></div>`
-}
 $('.cards').innerHTML = projects
   .map(
     (p, i) => `
-  <article data-build="large">
-    <div data-build class="thumb">${screen(i, 'card' + i)}</div>
+  <article data-build="large"${p.featured ? ' class="featured"' : ''}>
+    <div data-build class="thumb">${screen(p, 'card' + i)}</div>
     <div class="card-info">
       <div class="meta"><span data-build>${p.category}</span><span data-build>2026</span></div>
       <h3 data-build="type"><button data-index="${i}" aria-haspopup="dialog">${p.title}</button></h3>
@@ -134,8 +95,8 @@ $('.cards').innerHTML = projects
   </article>`,
   )
   .join('')
-$('.finished').innerHTML = screen(2, 'after')
-$('.draft').innerHTML = screen(2, 'before')
+$('.finished').innerHTML = screen(mobility)
+$('.draft').innerHTML = screen(mobility)
 $('.stack').innerHTML = [
   'Python',
   'SQL',
@@ -196,25 +157,35 @@ $('.menu').onclick = () =>
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeMenu()
 })
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('header')) closeMenu()
-})
-for (const link of $$('a[href^="#"]'))
-  link.onclick = (e) => {
-    e.preventDefault()
-    closeMenu()
-    const hash = link.getAttribute('href')
-    history.pushState(null, '', hash)
-    lenis.scrollTo(hash, { immediate: reduced.matches })
-  }
 const dialog = $('dialog')
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[href^="#"]')
+  if (link || !e.target.closest('header')) closeMenu()
+  if (!link) return
+  e.preventDefault()
+  if (dialog.open) {
+    dialog.close()
+    lenis.start()
+  }
+  history.pushState(null, '', link.hash)
+  lenis.scrollTo(link.hash, { immediate: reduced.matches })
+  if (link.hash === '#comparison') $('.compare input').focus({ preventScroll: true })
+})
 for (const button of $$('article button'))
   button.onclick = () => {
-    const i = Number(button.dataset.index),
-      p = projects[i]
-    $('.detail').innerHTML =
-      screen(i, 'expanded') +
-      `<div class="card-info"><div class="meta">${p.category} · 2026</div><h3 id="project-title">${p.title}</h3><p>${p.detail}</p><small>${p.note}</small>${p.repo ? `<a href="${git + p.repo}" target="_blank" rel="noopener" class="primary"><i data-lucide="github"></i>View on GitHub</a>` : ''}</div>`
+    const p = projects[button.dataset.index]
+    const repoLink = p.repo
+      ? `<a href="https://github.com/${p.repo}" target="_blank" rel="noopener" class="primary"><i data-lucide="github"></i>View on GitHub</a>`
+      : ''
+    $('.detail').innerHTML = screen(p, 'expanded') + `
+      <div class="card-info">
+        <div class="meta">${p.category} · 2026</div>
+        <h3 id="project-title">${p.title}</h3>
+        <p>${p.detail}</p>
+        <small>${p.note}</small>
+        ${repoLink}
+        ${p === mobility ? '<a href="#comparison" class="primary">Explore the prototype</a>' : ''}
+      </div>`
     icons()
     lenis.stop()
     dialog.showModal()
@@ -235,6 +206,7 @@ function filter() {
       ![p.title, p.category, p.intro, ...p.tags, p.detail].join(' ').toLowerCase().includes(phrase)
     if (!card.hidden) matches++
   })
+  $('.cards').classList.toggle('filtered', matches !== projects.length)
   $('.empty').hidden = matches > 0
   ScrollTrigger.refresh()
 }

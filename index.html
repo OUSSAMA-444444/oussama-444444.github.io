@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0e0e10">
-  <meta name="description" content="Oussama Touate, AI and machine learning engineer in Morocco. Explore industrial monitoring, model interpretability and financial analytics projects.">
+  <meta name="description" content="Oussama Touate, AI and machine learning engineer in Morocco. Explore Mobility Copilot, MANTIS and projects in machine learning, analytics and infrastructure.">
   <title>Oussama Touate — AI & ML Engineer</title>
   <link rel="icon" href="/mark.svg">
   <link rel="preload" href="/oussama.webp" as="image">
@@ -48,7 +48,13 @@
       <div class="section-title"><span data-build>01</span><h2 data-build="type">Projects</h2></div>
       <div class="tools">
         <div class="filters" role="group" aria-label="Filter projects">
-          <button data-build aria-pressed="true">All</button><button data-build aria-pressed="false">Industrial AI</button><button data-build aria-pressed="false">Research</button><button data-build aria-pressed="false">Fintech</button>
+          <button data-build aria-pressed="true">All</button>
+          <button data-build aria-pressed="false">AI apps</button>
+          <button data-build aria-pressed="false">Industrial AI</button>
+          <button data-build aria-pressed="false">Research</button>
+          <button data-build aria-pressed="false">Analytics</button>
+          <button data-build aria-pressed="false">Systems</button>
+          <button data-build aria-pressed="false">Fintech</button>
         </div>
         <label class="search" data-build><i data-lucide="search"></i><input type="search" placeholder="Search projects" aria-label="Search projects"></label>
       </div>
@@ -57,14 +63,15 @@
     </section>
 
     <section id="comparison" class="block comparison" data-stage>
-      <div><h2><span data-build="type">From draft.</span><span data-build="type">To live.</span></h2>
-        <p data-build="type">Drag the divider to see how a wireframe becomes a market dashboard.</p>
-        <small data-build>NeonCharts · Interface study</small>
+      <div><h2><span data-build="type">Mobility</span><span data-build="type">Copilot.</span></h2>
+        <p data-build="type">Drag the divider to reveal a train recommendation from Rabat Ville to Casa Voyageurs.</p>
+        <small data-build>Morocco 2030 · Interface prototype</small>
       </div>
       <div class="compare" data-build="large">
         <div class="finished"></div><div class="draft"></div>
         <span class="handle"><i data-lucide="chevrons-left-right"></i></span>
-        <input type="range" min="0" max="100" value="50" aria-label="Wireframe coverage" aria-valuetext="50% wireframe">
+        <span hidden id="journey-example">The prototype shows a fictional direct train leaving Rabat Ville at 09:25 and arriving at Casa Voyageurs at 10:20. Use the left arrow to reveal the prototype or the right arrow to reveal the wireframe.</span>
+        <input type="range" aria-describedby="journey-example" min="0" max="100" value="50" aria-label="Mobility Copilot wireframe coverage" aria-valuetext="50% wireframe">
       </div>
     </section>
 

@@ -8,7 +8,7 @@ A personal portfolio built with Vite, GSAP, ScrollTrigger and Lenis. Animated cu
 
 Use Node.js 22.12 or later. Run `npm ci` and `npm run dev` to start locally. Run `npm run build` followed by `npm run preview` to check the production build.
 
-The hero and contact details live in `index.html`. Edit projects and experience in `main.js` and animation settings in `build.js`. The hero reads public repository and authored commit counts from GitHub’s public REST API on load and every five minutes while visible. Commit search reflects indexed public commits on default branches. If GitHub is unreachable or rate-limited, each counter retains its last successful value in the browser or uses the HTML snapshot. No token is needed.
+The hero and contact details live in `index.html`. Edit project descriptions and previews in `projects.js`, experience in `main.js` and animation settings in `build.js`. The hero reads public repository and authored commit counts from GitHub’s public REST API on load and every five minutes while visible. Commit search reflects indexed public commits on default branches. If GitHub is unreachable or rate-limited, each counter retains its last successful value in the browser or uses the HTML snapshot. No token is needed.
 
 The portrait uses a depth grid fitted to the 1254 × 1254 image. Adjust gaze and timing in `motion.js`, joint rotations in `rig.js`, mesh blending in `body.vert` and blinking in `skin.frag`. Leaving the hero releases the gaze. Browsers without WebGL keep the original still photo. Run `node --test` to check timing, pose transitions and the depth grid.
 
@@ -16,4 +16,4 @@ The Pages workflow automatically builds and publishes `dist/` after a push to `m
 
 ## Visuals
 
-The portrait is an AI-assisted interpretation of my own photograph. The MRI examples come from [The Tumor Paradox](https://github.com/OUSSAMA-444444/the-tumor-paradox), based on the Cheng Brain Tumor Dataset. Project previews use illustrative dashboard values.
+The portrait is an AI-assisted interpretation of my own photograph. The MRI examples come from [The Tumor Paradox](https://github.com/OUSSAMA-444444/the-tumor-paradox), based on the Cheng Brain Tumor Dataset. Project previews use illustrative dashboard values. The Mobility Copilot comparison shows a prototype with fictional train times.
