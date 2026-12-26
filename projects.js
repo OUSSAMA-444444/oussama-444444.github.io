@@ -62,23 +62,7 @@ export const projects = [
     note: 'Interface recreation with illustrative market data.',
     repo: 'OUSSAMA-444444/NeonCharts-Traiding-Platform',
   },
-  {
-    title: 'Career OS',
-    category: 'AI apps',
-    icon: 'briefcase-business',
-    theme: 'blue',
-    tags: ['React', 'Python', 'SQLite'],
-    intro: 'A local workspace for finding internships and tracking applications, deadlines and follow-ups.',
-    detail:
-      'I built Career OS to bring job listings, application notes and calendar availability into a morning briefing. I can review a match, draft a reply and plan the next step while keeping the application history on my own computer.',
-    note: 'Personal project. The preview uses fictional tasks.',
-    preview: () => rows('Morning briefing', [
-      ['New opportunities', '06 matches'],
-      ['Prepare for interview', '10:00'],
-      ['Review CV draft', '14:30'],
-      ['Follow up', '16:00'],
-    ]),
-  },
+  
   {
     title: 'MatchScope',
     category: 'Analytics',
@@ -93,20 +77,7 @@ export const projects = [
       <div class="scoreline">ARS <b>2 – 1</b> LIV</div>
       ${bars([['Possession', 56], ['Shots on target', 67], ['Duels won', 48]])}`,
   },
-  {
-    title: 'Olist BI Lab',
-    category: 'Analytics',
-    icon: 'database',
-    theme: 'gold',
-    tags: ['Power BI', 'PostgreSQL', 'XGBoost'],
-    intro: 'Predicting low customer ratings at delivery from Brazilian marketplace orders.',
-    detail:
-      'I built the scoring pipeline for a team business intelligence project. I compared decision trees, Extra Trees and XGBoost to estimate the chance of a review of two stars or fewer. The pipeline writes the scores back to PostgreSQL for reporting in Power BI.',
-    note: 'Team project using the Olist e-commerce dataset. The preview shows illustrative scores.',
-    repo: 'BaidaneAyoub/BI_BDIA2',
-    preview: () => `<strong>Risk of a low rating</strong>
-      ${bars([['Order 1084', 84], ['Order 1256', 72], ['Order 1428', 51], ['Order 1123', 26], ['Order 1279', 12]])}`,
-  },
+  
   {
     title: 'SEA Platform',
     category: 'Systems',
@@ -122,21 +93,7 @@ export const projects = [
       ['Worker 01', '1 replica'], ['Worker 02', '1 replica'],
     ]),
   },
-  {
-    title: 'AI-Brain',
-    category: 'AI apps',
-    icon: 'notebook-tabs',
-    theme: 'violet',
-    tags: ['Obsidian', 'Markdown'],
-    intro: 'A system of linked notes that helps AI assistants pick up work across sessions.',
-    detail:
-      'I organized my Obsidian vault around a project index. Each entry points to the current context, decisions and a handoff, so I can switch assistants without retelling the project history or sharing the whole vault.',
-    note: 'The preview shows the structure of the notes with example content.',
-    preview: () => rows('Project notebook', [
-      ['Context', 'Overview'], ['Decisions', 'History'],
-      ['Handoff', 'Next steps'], ['Resources', 'Links'],
-    ]),
-  },
+ 
   {
     title: 'Mini FastAPI AI Assistant',
     category: 'Systems',
