@@ -30,13 +30,13 @@ export const portrait = {
   // Angular ranges in degrees. Each joint inherits the parent's translated
   // anchor, not its rotation. The head's bind pose already faces right.
   head: {
-  sensitivity: 2.2,
+  sensitivity: 3,
   pivot: [631, 432, 48],
-  left: 10,
+  left: 12,
   right: 8,
   up: 4.5,
   down: 5.2,
-  roll: 0.65,
+  roll: 0.85,
 },
 
 neck: {
@@ -51,7 +51,7 @@ torso: {
   pivot: [640, 1180, 10],
   yaw: 2.2,
   pitch: 0.65,
-  roll: 0.40,
+  roll: 0.5,
 },
 
 shoulders: {
